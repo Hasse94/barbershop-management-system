@@ -30,3 +30,30 @@ def validate_phone(phone: str) -> str:
     if not digits.isdigit() or not 7 <= len(digits) <= 15:
         raise ValueError("Phone number is not valid.")
     return cleaned
+
+def validate_email(email: str) -> str:
+    """Check that an email address looks valid and return it cleaned.
+
+    Spaces around it are removed and it is lowercased, so
+    "Sara@Example.com " and "sara@example.com" count as the same address.
+
+    This is a basic format check. Real verification (sending a
+    confirmation email) comes later with the API.
+
+    Raises:
+        ValueError: If the email address is not valid.
+    """
+    cleaned = email.strip().lower()
+    local, at_sign, domain = cleaned.partition("@")  # Split at the first @
+
+    if (
+        not at_sign                # No @ at all
+        or not local               # Nothing before the @
+        or "@" in domain           # More than one @
+        or " " in cleaned          # Spaces inside the address
+        or "." not in domain       # Domain needs a dot, e.g. example.com
+        or domain.startswith(".")
+        or domain.endswith(".")
+    ):
+        raise ValueError("Email address is not valid.")
+    return cleaned

@@ -2,7 +2,7 @@
 
 import pytest
 
-from barbershop.validators import validate_name, validate_phone
+from barbershop.validators import validate_email, validate_name, validate_phone
 
 
 # ---------- validate_name ----------
@@ -42,3 +42,18 @@ def test_validate_phone_accepts_and_cleans(raw, expected):
 def test_validate_phone_rejects_invalid(bad_phone):
     with pytest.raises(ValueError):
         validate_phone(bad_phone)
+
+# ---------- validate_email ----------
+
+def test_validate_email_cleans_and_lowercases():
+    assert validate_email("  Sara@Example.com ") == "sara@example.com"
+
+
+@pytest.mark.parametrize(
+    "bad_email",
+    ["", "sara", "sara@", "@example.com", "sara@example", "sara@@example.com",
+     "sa ra@example.com", "sara@.com", "sara@example."],
+)
+def test_validate_email_rejects_invalid(bad_email):
+    with pytest.raises(ValueError):
+        validate_email(bad_email)
