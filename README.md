@@ -38,7 +38,7 @@ python -m pytest
 - [x] Phase 0 – Project setup and Git workflow
 - [ ] Phase 1 – Domain model in pure Python (OOP)
   - [x] Service
-  - [ ] Barber and Customer
+  - [x] Barber and Customer
   - [ ] Appointment
   - [ ] BarberShop
 - [ ] Phase 2 – Database with PostgreSQL and SQLAlchemy
@@ -49,4 +49,4 @@ python -m pytest
 - [ ] Phase 7 – Docker, CI/CD and deployment
 
 ## Status
-🚧 Working on Phase 1. The Service class is done and tested, Barber and Customer are next.
+🚧 Working on Phase 1.
