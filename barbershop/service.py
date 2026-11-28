@@ -2,6 +2,8 @@
 
 from decimal import Decimal
 
+from barbershop.validators import validate_name
+
 
 class Service:
     """A service the barbershop offers, with a name, a price and a duration.
@@ -25,14 +27,12 @@ class Service:
             TypeError: If the price is not a Decimal.
         """
         # Validate first, so an invalid Service can never exist.
-        if not name or not name.strip():
-            raise ValueError("Service name cannot be empty.")
+        self.name = validate_name(name, "Service name")  # Shared rule, also cleans spaces
         self._validate_price(price)
         if duration_minutes <= 0:
             raise ValueError("Service duration must be greater than 0 minutes.")
 
         # Store the data on this object.
-        self.name = name.strip()  # Remove extra spaces, e.g. " Haircut " -> "Haircut"
         self.duration_minutes = duration_minutes
         self._price = price  # Private: only changed through update_price()
         self._is_active = True  # Private: only changed through deactivate()
