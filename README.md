@@ -39,7 +39,7 @@ python -m pytest
 - [ ] Phase 1 – Domain model in pure Python (OOP)
   - [x] Service
   - [x] Barber and Customer
-  - [ ] Appointment
+  - [x] Appointment
   - [ ] BarberShop
 - [ ] Phase 2 – Database with PostgreSQL and SQLAlchemy
 - [ ] Phase 3 – REST API with FastAPI
