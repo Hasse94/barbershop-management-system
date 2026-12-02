@@ -1,0 +1,29 @@
+# Runs the test suite automatically, so broken code can't slip into main.
+name: Tests
+
+# When to run: on every pull request, and on every push to main (after a merge).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    # A fresh Linux machine on GitHub's servers, created for each run.
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip  # Reuse downloaded packages between runs to save time
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Run tests
+        run: python -m pytest -v
