@@ -40,7 +40,7 @@ python -m pytest
   - [x] Service
   - [x] Barber and Customer
   - [x] Appointment
-  - [ ] BarberShop
+  - [x] BarberShop
 - [ ] Phase 2 – Database with PostgreSQL and SQLAlchemy
 - [ ] Phase 3 – REST API with FastAPI
 - [ ] Phase 4 – Authentication and role-based access
