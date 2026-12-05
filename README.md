@@ -36,17 +36,28 @@ python -m pytest
 
 ## Roadmap
 - [x] Phase 0 – Project setup and Git workflow
-- [ ] Phase 1 – Domain model in pure Python (OOP)
+- [x] Phase 1 – Domain model in pure Python (OOP)
   - [x] Service
   - [x] Barber and Customer
   - [x] Appointment
   - [x] BarberShop
+
 - [ ] Phase 2 – Database with PostgreSQL and SQLAlchemy
+  - [x] Database connection
+  - [x] Schema design
+  - [ ] Tables and migrations
+  - [ ] Repositories (save and load)
+
 - [ ] Phase 3 – REST API with FastAPI
+
 - [ ] Phase 4 – Authentication and role-based access
+
 - [ ] Phase 5 – Earnings reports and availability search
+
 - [ ] Phase 6 – Frontend
+
 - [ ] Phase 7 – Docker, CI/CD and deployment
 
 ## Status
-🚧 Working on Phase 1.
+✅ Phase 1 is done: the domain model is complete and tested.
+🚧 Working on Phase 2: database with PostgreSQL.
