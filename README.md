@@ -45,7 +45,7 @@ python -m pytest
 - [ ] Phase 2 – Database with PostgreSQL and SQLAlchemy
   - [x] Database connection
   - [x] Schema design
-  - [ ] Tables and migrations
+  - [x] Tables and migrations
   - [ ] Repositories (save and load)
 
 - [ ] Phase 3 – REST API with FastAPI
