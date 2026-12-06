@@ -1,0 +1,115 @@
+"""Database tables: how the domain classes are stored in PostgreSQL.
+
+These classes only describe tables. The business rules stay in the domain
+classes (Barber, Service, Appointment, ...). Repositories, added later,
+convert between the two.
+"""
+
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, MetaData, Numeric, String, text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from barbershop.appointment import AppointmentStatus
+
+# Gives every constraint and index a predictable name, e.g. "ck_services_price_not_negative".
+# Clear names make database errors and migrations much easier to read.
+NAMING_CONVENTION = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+# The allowed status values, taken from the domain Enum so the two can never disagree.
+STATUS_VALUES = ", ".join(f"'{status.value}'" for status in AppointmentStatus)
+
+
+class Base(DeclarativeBase):
+    """Parent class of all tables. Alembic reads Base.metadata to know the full schema."""
+
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+class BarberRow(Base):
+    """One row per barber."""
+
+    __tablename__ = "barbers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    phone: Mapped[str] = mapped_column(String(20))
+    is_active: Mapped[bool] = mapped_column(default=True, server_default=text("true"))
+
+
+class CustomerRow(Base):
+    """One row per customer. Only the data needed to contact them (GDPR)."""
+
+    __tablename__ = "customers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    phone: Mapped[str] = mapped_column(String(20))
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+
+
+class ServiceRow(Base):
+    """One row per service in the catalogue."""
+
+    __tablename__ = "services"
+    __table_args__ = (
+        CheckConstraint("price >= 0", name="price_not_negative"),
+        CheckConstraint("duration_minutes > 0", name="duration_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    duration_minutes: Mapped[int]
+    is_active: Mapped[bool] = mapped_column(default=True, server_default=text("true"))
+
+
+class AppointmentRow(Base):
+    """One row per appointment. Its services are stored in appointment_items."""
+
+    __tablename__ = "appointments"
+    __table_args__ = (
+        CheckConstraint(f"status IN ({STATUS_VALUES})", name="status_valid"),
+        CheckConstraint("tip >= 0", name="tip_not_negative"),
+        # Makes "this barber's appointments" fast, e.g. for the double-booking check.
+        Index("ix_appointments_barber_id_start_time", "barber_id", "start_time"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"))
+    barber_id: Mapped[int] = mapped_column(ForeignKey("barbers.id"))
+    start_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(20))
+    tip: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"), server_default=text("0"))
+
+    # Lets Python reach the items through appointment.items.
+    # delete-orphan: items are removed together with their appointment.
+    items: Mapped[list["AppointmentItemRow"]] = relationship(
+        back_populates="appointment",
+        cascade="all, delete-orphan",
+    )
+
+
+class AppointmentItemRow(Base):
+    """One row per service inside an appointment: a snapshot of price and duration."""
+
+    __tablename__ = "appointment_items"
+    __table_args__ = (
+        CheckConstraint("price >= 0", name="price_not_negative"),
+        CheckConstraint("duration_minutes > 0", name="duration_positive"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    appointment_id: Mapped[int] = mapped_column(ForeignKey("appointments.id", ondelete="CASCADE"))
+    service_id: Mapped[int] = mapped_column(ForeignKey("services.id"))
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    duration_minutes: Mapped[int]
+
+    appointment: Mapped["AppointmentRow"] = relationship(back_populates="items")
