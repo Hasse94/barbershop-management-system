@@ -12,6 +12,27 @@ jobs:
     # A fresh Linux machine on GitHub's servers, created for each run.
     runs-on: ubuntu-latest
 
+    # A real PostgreSQL server next to the tests, for the database tests.
+    # The password here is only for this throwaway CI database.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: barbershop_app
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: barbershop_test
+        ports:
+          - 5432:5432
+        # Wait until PostgreSQL is ready before the tests start.
+        options: >-
+          --health-cmd "pg_isready -U barbershop_app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://barbershop_app:ci_password@localhost:5432/barbershop_test
+
     steps:
       - name: Check out the code
         uses: actions/checkout@v5
