@@ -24,6 +24,7 @@ class Barber:
         self.name = validate_name(name, "Barber name")
         self.phone = validate_phone(phone)
         self._is_active = True  # Private: only changed through activate()/deactivate()
+        self.id: int | None = None  # Set by the repository once the barber is saved
 
     @property
     def is_active(self) -> bool:

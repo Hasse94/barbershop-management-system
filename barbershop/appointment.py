@@ -86,6 +86,41 @@ class Appointment:
         self._start_time = start_time
         self._status = AppointmentStatus.SCHEDULED
         self._tip = Decimal("0")
+        self.id: int | None = None  # Set by the repository once the appointment is saved
+
+    @classmethod
+    def restore(
+        cls,
+        *,
+        appointment_id: int,
+        customer: Customer,
+        barber: Barber,
+        items: tuple[AppointmentItem, ...],
+        start_time: datetime,
+        status: AppointmentStatus,
+        tip: Decimal,
+    ) -> "Appointment":
+        """Rebuild an appointment that already exists, e.g. loaded from the database.
+
+        The booking rules are NOT checked again: they applied when it was booked.
+        A barber who has left, or a price that has changed since, must not make
+        old appointments impossible to load.
+
+        Raises:
+            ValueError: If there are no items.
+        """
+        if not items:
+            raise ValueError("A stored appointment must have at least one item.")
+
+        appointment = cls.__new__(cls)  # Create the object WITHOUT running __init__
+        appointment._customer = customer
+        appointment._barber = barber
+        appointment._items = tuple(items)
+        appointment._start_time = start_time
+        appointment._status = status
+        appointment._tip = tip
+        appointment.id = appointment_id
+        return appointment
 
     # ---------- Read-only data ----------
 

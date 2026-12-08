@@ -20,6 +20,7 @@ class Customer:
         self.name = validate_name(name, "Customer name")
         self._phone = validate_phone(phone)
         self._email = validate_email(email)
+        self.id: int | None = None  # Set by the repository once the customer is saved
 
     @property
     def phone(self) -> str:

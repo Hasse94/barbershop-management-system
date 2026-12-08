@@ -1,0 +1,52 @@
+"""Shared fixtures for tests that need a real PostgreSQL database.
+
+pytest loads conftest.py automatically, so every test file can use these
+fixtures just by naming them as parameters.
+"""
+
+import os
+
+import pytest
+from dotenv import load_dotenv
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import Session
+
+from barbershop.db_models import Base
+
+load_dotenv()
+
+
+@pytest.fixture(scope="session")
+def engine() -> Engine:
+    """One engine for the whole test run, with fresh tables.
+
+    scope="session": created once, not once per test, because building
+    tables is slow compared to a single test.
+    """
+    url = os.getenv("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL is not set, skipping database tests.")
+
+    engine = create_engine(url)
+    Base.metadata.drop_all(engine)    # Start from a clean slate
+    Base.metadata.create_all(engine)  # Build all tables from the models
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def session(engine: Engine) -> Session:
+    """A database session for one test, rolled back afterwards.
+
+    Everything the test saves happens inside a transaction that is never
+    committed, so each test starts with empty tables and leaves nothing behind.
+    """
+    connection = engine.connect()
+    transaction = connection.begin()
+    session = Session(bind=connection, join_transaction_mode="create_savepoint")
+
+    yield session
+
+    session.close()
+    transaction.rollback()  # Undo everything the test did
+    connection.close()
