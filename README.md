@@ -25,12 +25,25 @@ I'm building it step by step to strengthen my backend skills, starting with obje
 - **DevOps:** Docker, GitHub Actions, Render, Vercel
 
 ## Running it locally
+
+You need Python 3.12+ and PostgreSQL. Create a database user and two databases:
+
+```sql
+CREATE USER barbershop_app WITH PASSWORD 'choose-a-password';
+CREATE DATABASE barbershop_dev OWNER barbershop_app;
+CREATE DATABASE barbershop_test OWNER barbershop_app;
+```
+
+Then set up the project:
+
 ```bash
 git clone https://github.com/Hasse94/barbershop-management-system.git
 cd barbershop-management-system
 python -m venv .venv
 .venv\Scripts\Activate.ps1        # Mac/Linux: source .venv/bin/activate
 python -m pip install -r requirements.txt
+cp .env.example .env              # then put your password in .env
+python -m alembic upgrade head    # creates the tables
 python -m pytest
 ```
 
@@ -42,11 +55,11 @@ python -m pytest
   - [x] Appointment
   - [x] BarberShop
 
-- [ ] Phase 2 – Database with PostgreSQL and SQLAlchemy
+- [x] Phase 2 – Database with PostgreSQL and SQLAlchemy
   - [x] Database connection
   - [x] Schema design
   - [x] Tables and migrations
-  - [ ] Repositories (save and load)
+  - [x] Repositories (save and load)
 
 - [ ] Phase 3 – REST API with FastAPI
 
@@ -59,5 +72,6 @@ python -m pytest
 - [ ] Phase 7 – Docker, CI/CD and deployment
 
 ## Status
-✅ Phase 1 is done: the domain model is complete and tested.
-🚧 Working on Phase 2: database with PostgreSQL.
+✅ Phase 2 is done: data is saved in PostgreSQL.
+
+🚧 Working on Phase 3: REST API with FastAPI.
