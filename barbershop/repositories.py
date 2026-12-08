@@ -10,9 +10,10 @@ inside the current transaction, and the caller decides when to commit.
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from barbershop.appointment import Appointment, AppointmentItem, AppointmentStatus
 from barbershop.barber import Barber
 from barbershop.customer import Customer
-from barbershop.db_models import BarberRow, CustomerRow, ServiceRow
+from barbershop.db_models import AppointmentItemRow, AppointmentRow,  BarberRow, CustomerRow, ServiceRow
 from barbershop.service import Service
 
 
@@ -120,3 +121,100 @@ class ServiceRepository(Repository):
             service.deactivate()
         service.id = row.id
         return service
+
+class AppointmentRepository:
+    """Saves and loads appointments together with their items.
+
+    Appointments point to a customer, a barber and services, and they own
+    their items. So instead of inheriting from Repository, this class uses
+    the other repositories (composition).
+    """
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+        self._customers = CustomerRepository(session)
+        self._barbers = BarberRepository(session)
+        self._services = ServiceRepository(session)
+
+    def add(self, appointment: Appointment) -> Appointment:
+        """Save a new appointment and its items.
+
+        Raises:
+            ValueError: If the appointment is already saved, or if its
+                customer, barber or services are not saved yet.
+        """
+        if appointment.id is not None:
+            raise ValueError("This appointment is already saved.")
+        services = [item.service for item in appointment.items]
+        if any(obj.id is None for obj in [appointment.customer, appointment.barber, *services]):
+            raise ValueError("Save the customer, barber and services before the appointment.")
+
+        row = AppointmentRow(
+            customer_id=appointment.customer.id,
+            barber_id=appointment.barber.id,
+            start_time=appointment.start_time,
+            status=appointment.status.value,
+            tip=appointment.tip,
+            items=[
+                AppointmentItemRow(
+                    service_id=item.service.id,
+                    price=item.price,  # The snapshot, not the service's current price
+                    duration_minutes=item.duration_minutes,
+                )
+                for item in appointment.items
+            ],
+        )
+        self._session.add(row)  # Saving the appointment also saves its items
+        self._session.flush()
+        appointment.id = row.id
+        return appointment
+
+    def get(self, appointment_id: int) -> Appointment | None:
+        """Load one appointment by id, or return None if it doesn't exist."""
+        row = self._session.get(AppointmentRow, appointment_id)
+        return None if row is None else self._to_domain(row)
+
+    def list_for_barber(self, barber_id: int) -> list[Appointment]:
+        """Load one barber's appointments, earliest first.
+
+        Uses the (barber_id, start_time) index, so it stays fast as data grows.
+        """
+        rows = self._session.scalars(
+            select(AppointmentRow)
+            .where(AppointmentRow.barber_id == barber_id)
+            .order_by(AppointmentRow.start_time)
+        )
+        return [self._to_domain(row) for row in rows]
+
+    def update(self, appointment: Appointment) -> None:
+        """Save a status change and tip. Items never change after booking.
+
+        Raises:
+            LookupError: If the appointment was never saved.
+        """
+        row = None if appointment.id is None else self._session.get(AppointmentRow, appointment.id)
+        if row is None:
+            raise LookupError("Cannot update an appointment that is not saved.")
+        row.status = appointment.status.value
+        row.tip = appointment.tip
+        self._session.flush()
+
+    def _to_domain(self, row: AppointmentRow) -> Appointment:
+        """Rebuild the appointment exactly as stored, using restore()."""
+        items = tuple(
+            AppointmentItem(
+                service=self._services.get(item_row.service_id),
+                price=item_row.price,
+                duration_minutes=item_row.duration_minutes,
+            )
+            for item_row in sorted(row.items, key=lambda item: item.id)  # Keep booking order
+        )
+        return Appointment.restore(
+            appointment_id=row.id,
+            customer=self._customers.get(row.customer_id),
+            barber=self._barbers.get(row.barber_id),
+            items=items,
+            start_time=row.start_time,
+            status=AppointmentStatus(row.status),
+            tip=row.tip,
+        )

@@ -1,0 +1,117 @@
+"""Tests for AppointmentRepository, against the real test database."""
+
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+
+import pytest
+
+from barbershop.appointment import Appointment, AppointmentStatus
+from barbershop.barber import Barber
+from barbershop.customer import Customer
+from barbershop.repositories import (
+    AppointmentRepository,
+    BarberRepository,
+    CustomerRepository,
+    ServiceRepository,
+)
+from barbershop.service import Service
+
+START = datetime(2030, 1, 15, 10, 0, tzinfo=timezone.utc)
+
+
+# ---------- Saved objects to book with ----------
+
+@pytest.fixture
+def customer(session):
+    return CustomerRepository(session).add(Customer("Sara", "073 111 11 11", "sara@example.com"))
+
+
+@pytest.fixture
+def barber(session):
+    return BarberRepository(session).add(Barber("Ali", "073 222 22 22"))
+
+
+@pytest.fixture
+def haircut(session):
+    return ServiceRepository(session).add(Service("Haircut", Decimal("300"), 30))
+
+
+@pytest.fixture
+def beard_trim(session):
+    return ServiceRepository(session).add(Service("Beard trim", Decimal("150"), 15))
+
+
+# ---------- Tests ----------
+
+def test_add_appointment_gives_it_an_id(session, customer, barber, haircut):
+    appointment = AppointmentRepository(session).add(
+        Appointment(customer, barber, [haircut], START)
+    )
+
+    assert appointment.id is not None
+
+
+def test_get_appointment_loads_everything(session, customer, barber, haircut, beard_trim):
+    repo = AppointmentRepository(session)
+    saved = repo.add(Appointment(customer, barber, [haircut, beard_trim], START))
+
+    loaded = repo.get(saved.id)
+
+    assert loaded.customer.email == "sara@example.com"
+    assert loaded.barber.name == "Ali"
+    assert [item.service.name for item in loaded.items] == ["Haircut", "Beard trim"]
+    assert loaded.total_price == Decimal("450.00")
+    assert loaded.start_time == START
+    assert loaded.status is AppointmentStatus.SCHEDULED
+
+
+def test_price_snapshot_survives_a_price_change(session, customer, barber, haircut):
+    repo = AppointmentRepository(session)
+    saved = repo.add(Appointment(customer, barber, [haircut], START))
+
+    haircut.update_price(Decimal("400"))
+    ServiceRepository(session).update(haircut)
+
+    assert repo.get(saved.id).total_price == Decimal("300.00")
+
+
+def test_update_saves_completion_and_tip(session, customer, barber, haircut):
+    repo = AppointmentRepository(session)
+    appointment = repo.add(Appointment(customer, barber, [haircut], START))
+
+    appointment.complete(tip=Decimal("50"))
+    repo.update(appointment)
+
+    loaded = repo.get(appointment.id)
+    assert loaded.status is AppointmentStatus.COMPLETED
+    assert loaded.tip == Decimal("50.00")
+
+
+def test_old_appointment_loads_after_barber_leaves(session, customer, barber, haircut):
+    """restore() skips the booking rules, so history stays readable."""
+    repo = AppointmentRepository(session)
+    saved = repo.add(Appointment(customer, barber, [haircut], START))
+
+    barber.deactivate()
+    BarberRepository(session).update(barber)
+
+    loaded = repo.get(saved.id)
+    assert loaded is not None
+    assert loaded.barber.is_active is False
+
+
+def test_list_for_barber_is_ordered_by_time(session, customer, barber, haircut):
+    omar = BarberRepository(session).add(Barber("Omar", "073 333 33 33"))
+    repo = AppointmentRepository(session)
+    later = repo.add(Appointment(customer, barber, [haircut], START + timedelta(hours=2)))
+    earlier = repo.add(Appointment(customer, barber, [haircut], START))
+    repo.add(Appointment(customer, omar, [haircut], START))  # Other barber: not included
+
+    assert [a.id for a in repo.list_for_barber(barber.id)] == [earlier.id, later.id]
+
+
+def test_unsaved_barber_cannot_be_booked(session, customer, haircut):
+    unsaved = Barber("Omar", "073 333 33 33")
+
+    with pytest.raises(ValueError):
+        AppointmentRepository(session).add(Appointment(customer, unsaved, [haircut], START))
