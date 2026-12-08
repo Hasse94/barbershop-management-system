@@ -36,6 +36,7 @@ class Service:
         self.duration_minutes = duration_minutes
         self._price = price  # Private: only changed through update_price()
         self._is_active = True  # Private: only changed through deactivate()
+        self.id: int | None = None  # Set by the repository once the service is saved
 
     @property
     def price(self) -> Decimal:
