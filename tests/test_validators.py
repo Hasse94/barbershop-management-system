@@ -4,7 +4,6 @@ import pytest
 
 from barbershop.validators import validate_email, validate_name, validate_phone
 
-
 # ---------- validate_name ----------
 
 def test_validate_name_strips_spaces():
