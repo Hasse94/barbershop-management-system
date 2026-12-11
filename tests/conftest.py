@@ -50,3 +50,17 @@ def session(engine: Engine) -> Session:
     session.close()
     transaction.rollback()  # Undo everything the test did
     connection.close()
+
+
+@pytest.fixture
+def client(session: Session):
+    """An HTTP test client whose requests use the rolled-back test session."""
+    from fastapi.testclient import TestClient
+
+    from barbershop.api.dependencies import get_session
+    from barbershop.api.main import app
+
+    app.dependency_overrides[get_session] = lambda: session
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
