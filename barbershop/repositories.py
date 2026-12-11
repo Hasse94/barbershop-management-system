@@ -13,7 +13,13 @@ from sqlalchemy.orm import Session
 from barbershop.appointment import Appointment, AppointmentItem, AppointmentStatus
 from barbershop.barber import Barber
 from barbershop.customer import Customer
-from barbershop.db_models import AppointmentItemRow, AppointmentRow,  BarberRow, CustomerRow, ServiceRow
+from barbershop.db_models import (
+    AppointmentItemRow,
+    AppointmentRow,
+    BarberRow,
+    CustomerRow,
+    ServiceRow,
+)
 from barbershop.service import Service
 
 

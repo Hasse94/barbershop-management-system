@@ -11,7 +11,6 @@ from barbershop.db_models import ServiceRow
 from barbershop.repositories import BarberRepository, CustomerRepository, ServiceRepository
 from barbershop.service import Service
 
-
 # ---------- Barbers ----------
 
 def test_add_barber_gives_it_an_id(session):

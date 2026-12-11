@@ -6,7 +6,6 @@ import pytest
 
 from barbershop.service import Service
 
-
 # ---------- Creating a service ----------
 
 def test_create_valid_service():
