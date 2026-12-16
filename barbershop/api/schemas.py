@@ -5,6 +5,8 @@ They are separate from the domain classes, so the API can change shape
 without touching the business rules.
 """
 
+from decimal import Decimal
+
 from pydantic import BaseModel, ConfigDict
 
 
@@ -23,4 +25,56 @@ class BarberRead(BaseModel):
     id: int
     name: str
     phone: str
+    is_active: bool
+
+
+class CustomerCreate(BaseModel):
+    """What a client sends to register a customer."""
+
+    name: str
+    phone: str
+    email: str
+
+
+class CustomerContactUpdate(BaseModel):
+    """A partial update: send only the fields that should change."""
+
+    phone: str | None = None
+    email: str | None = None
+
+
+class CustomerRead(BaseModel):
+    """What the API sends back for a customer."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    phone: str
+    email: str
+
+
+class ServiceCreate(BaseModel):
+    """What a client sends to add a service to the catalogue."""
+
+    name: str
+    price: Decimal
+    duration_minutes: int
+
+
+class ServicePriceUpdate(BaseModel):
+    """A new price for a service."""
+
+    price: Decimal
+
+
+class ServiceRead(BaseModel):
+    """What the API sends back for a service."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    price: Decimal
+    duration_minutes: int
     is_active: bool

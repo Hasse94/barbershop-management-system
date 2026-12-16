@@ -3,8 +3,8 @@
 from collections.abc import Iterator
 from functools import lru_cache
 from typing import Annotated
-from fastapi import Depends
 
+from fastapi import Depends
 from sqlalchemy.orm import Session, sessionmaker
 
 from barbershop.database import create_db_engine
@@ -31,5 +31,6 @@ def get_session() -> Iterator[Session]:
         yield session
     finally:
         session.close()
+
 
 SessionDep = Annotated[Session, Depends(get_session)]
