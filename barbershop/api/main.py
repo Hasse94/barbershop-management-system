@@ -8,12 +8,13 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
-from barbershop.api.routers import barbers, customers, services
+from barbershop.api.routers import appointments, barbers, customers, services
 
 app = FastAPI(title="Barbershop Management System", version="0.1.0")
 app.include_router(barbers.router)
 app.include_router(customers.router)
 app.include_router(services.router)
+app.include_router(appointments.router)
 
 
 @app.get("/health", tags=["health"])

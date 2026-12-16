@@ -5,9 +5,12 @@ They are separate from the domain classes, so the API can change shape
 without touching the business rules.
 """
 
+from datetime import datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
+
+from barbershop.appointment import Appointment, AppointmentStatus
 
 
 class BarberCreate(BaseModel):
@@ -78,3 +81,70 @@ class ServiceRead(BaseModel):
     price: Decimal
     duration_minutes: int
     is_active: bool
+
+
+class AppointmentCreate(BaseModel):
+    """What a client sends to book an appointment."""
+
+    customer_id: int
+    barber_id: int
+    service_ids: list[int]
+    start_time: datetime  # ISO format with time zone, e.g. "2030-01-15T10:00:00+01:00"
+
+
+class AppointmentCompletion(BaseModel):
+    """Optional tip when completing an appointment."""
+
+    tip: Decimal = Decimal("0")
+
+
+class AppointmentItemRead(BaseModel):
+    """One service inside an appointment, with its booking-time price."""
+
+    service_id: int
+    service_name: str
+    price: Decimal
+    duration_minutes: int
+
+
+class AppointmentRead(BaseModel):
+    """What the API sends back for an appointment.
+
+    Only the customer's id is included, not their name or contact details:
+    whoever reads appointments doesn't automatically need personal data.
+    """
+
+    id: int
+    customer_id: int
+    barber_id: int
+    start_time: datetime
+    end_time: datetime
+    status: AppointmentStatus
+    tip: Decimal
+    total_price: Decimal
+    total_duration: int
+    items: list[AppointmentItemRead]
+
+    @classmethod
+    def from_domain(cls, appointment: Appointment) -> "AppointmentRead":
+        """Build the response from a domain Appointment."""
+        return cls(
+            id=appointment.id,
+            customer_id=appointment.customer.id,
+            barber_id=appointment.barber.id,
+            start_time=appointment.start_time,
+            end_time=appointment.end_time,
+            status=appointment.status,
+            tip=appointment.tip,
+            total_price=appointment.total_price,
+            total_duration=appointment.total_duration,
+            items=[
+                AppointmentItemRead(
+                    service_id=item.service.id,
+                    service_name=item.service.name,
+                    price=item.price,
+                    duration_minutes=item.duration_minutes,
+                )
+                for item in appointment.items
+            ],
+        )
