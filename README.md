@@ -21,7 +21,7 @@ I'm building it step by step to strengthen my backend skills, starting with obje
 - **Backend:** Python, FastAPI, Pydantic, SQLAlchemy, Alembic
 - **Database:** PostgreSQL
 - **Frontend:** React, TypeScript, Vite
-- **Testing:** pytest
+- **Testing:** pytest, ruff
 - **DevOps:** Docker, GitHub Actions, Render, Vercel
 
 ## Running it locally
@@ -47,6 +47,14 @@ python -m alembic upgrade head    # creates the tables
 python -m pytest
 ```
 
+## Running the API
+
+```bash
+python -m uvicorn barbershop.api.main:app --reload
+```
+
+Then open http://127.0.0.1:8000/docs to try every endpoint in the browser.
+
 ## Roadmap
 - [x] Phase 0 – Project setup and Git workflow
 - [x] Phase 1 – Domain model in pure Python (OOP)
@@ -61,7 +69,9 @@ python -m pytest
   - [x] Tables and migrations
   - [x] Repositories (save and load)
 
-- [ ] Phase 3 – REST API with FastAPI
+- [x] Phase 3 – REST API with FastAPI
+  - [x] Barbers, customers and services
+  - [x] Booking and appointment status changes
 
 - [ ] Phase 4 – Authentication and role-based access
 
@@ -72,6 +82,6 @@ python -m pytest
 - [ ] Phase 7 – Docker, CI/CD and deployment
 
 ## Status
-✅ Phase 2 is done: data is saved in PostgreSQL.
+✅ Phase 3 is done: the full API works, with 138 tests.
 
-🚧 Working on Phase 3: REST API with FastAPI.
+🚧 Working on Phase 4: login and role-based access.
