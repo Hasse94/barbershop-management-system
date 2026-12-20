@@ -12,6 +12,7 @@ from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, MetaData, N
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from barbershop.appointment import AppointmentStatus
+from barbershop.users import Role
 
 # Gives every constraint and index a predictable name, e.g. "ck_services_price_not_negative".
 # Clear names make database errors and migrations much easier to read.
@@ -25,6 +26,7 @@ NAMING_CONVENTION = {
 
 # The allowed status values, taken from the domain Enum so the two can never disagree.
 STATUS_VALUES = ", ".join(f"'{status.value}'" for status in AppointmentStatus)
+ROLE_VALUES = ", ".join(f"'{role.value}'" for role in Role)
 
 
 class Base(DeclarativeBase):
@@ -113,3 +115,27 @@ class AppointmentItemRow(Base):
     duration_minutes: Mapped[int]
 
     appointment: Mapped["AppointmentRow"] = relationship(back_populates="items")
+
+
+class UserRow(Base):
+    """One row per login account. The password is stored only as a hash."""
+
+    __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(f"role IN ({ROLE_VALUES})", name="role_valid"),
+        # Each role must have exactly the right link, enforced by the database too.
+        CheckConstraint(
+            "(role = 'owner' AND barber_id IS NULL AND customer_id IS NULL)"
+            " OR (role = 'barber' AND barber_id IS NOT NULL AND customer_id IS NULL)"
+            " OR (role = 'customer' AND customer_id IS NOT NULL AND barber_id IS NULL)",
+            name="role_link_valid",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(20))
+    barber_id: Mapped[int | None] = mapped_column(ForeignKey("barbers.id"), unique=True)
+    customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id"), unique=True)
+    is_active: Mapped[bool] = mapped_column(default=True, server_default=text("true"))

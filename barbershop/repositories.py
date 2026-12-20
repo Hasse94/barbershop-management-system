@@ -19,8 +19,10 @@ from barbershop.db_models import (
     BarberRow,
     CustomerRow,
     ServiceRow,
+    UserRow,
 )
 from barbershop.service import Service
+from barbershop.users import Role, User
 
 
 class Repository:
@@ -128,6 +130,7 @@ class ServiceRepository(Repository):
         service.id = row.id
         return service
 
+
 class AppointmentRepository:
     """Saves and loads appointments together with their items.
 
@@ -223,4 +226,34 @@ class AppointmentRepository:
             start_time=row.start_time,
             status=AppointmentStatus(row.status),
             tip=row.tip,
+        )
+
+
+class UserRepository(Repository):
+    row_class = UserRow
+
+    def get_by_email(self, email: str) -> User | None:
+        """Find an account by email (case-insensitive), or return None."""
+        row = self._session.scalars(
+            select(UserRow).where(UserRow.email == email.strip().lower())
+        ).first()
+        return None if row is None else self._to_domain(row)
+
+    def _copy_to_row(self, user: User, row: UserRow) -> None:
+        row.email = user.email
+        row.password_hash = user.password_hash
+        row.role = user.role.value
+        row.barber_id = user.barber_id
+        row.customer_id = user.customer_id
+        row.is_active = user.is_active
+
+    def _to_domain(self, row: UserRow) -> User:
+        return User(
+            email=row.email,
+            password_hash=row.password_hash,
+            role=Role(row.role),
+            barber_id=row.barber_id,
+            customer_id=row.customer_id,
+            is_active=row.is_active,
+            id=row.id,
         )

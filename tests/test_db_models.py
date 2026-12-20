@@ -8,6 +8,7 @@ def test_all_tables_are_defined():
     assert set(Base.metadata.tables) == {
         "barbers",
         "customers",
+        "users",
         "services",
         "appointments",
         "appointment_items",
@@ -19,7 +20,7 @@ def test_status_rule_allows_every_domain_status():
     appointments = Base.metadata.tables["appointments"]
     status_rule = next(
         constraint for constraint in appointments.constraints
-            if constraint.name == "ck_appointments_status_valid"
+        if constraint.name == "ck_appointments_status_valid"
     )
     for status in AppointmentStatus:
         assert f"'{status.value}'" in str(status_rule.sqltext)
