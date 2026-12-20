@@ -11,6 +11,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict
 
 from barbershop.appointment import Appointment, AppointmentStatus
+from barbershop.users import Role
 
 
 class BarberCreate(BaseModel):
@@ -148,3 +149,32 @@ class AppointmentRead(BaseModel):
                 for item in appointment.items
             ],
         )
+
+
+
+class RegisterRequest(BaseModel):
+    """What a new customer sends to create an account."""
+
+    name: str
+    phone: str
+    email: str
+    password: str
+
+
+class TokenResponse(BaseModel):
+    """The login answer: a token to send as 'Authorization: Bearer <token>'."""
+
+    access_token: str
+    token_type: str = "bearer"
+
+
+class UserRead(BaseModel):
+    """An account, as the API shows it. The password hash is never included."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: str
+    role: Role
+    barber_id: int | None
+    customer_id: int | None
