@@ -15,6 +15,9 @@ from barbershop.db_models import Base
 
 load_dotenv()
 
+# Tests use their own secret, so they never depend on the real .env key.
+os.environ.setdefault("JWT_SECRET", "test-secret-only-for-tests-not-for-production-use")
+
 
 @pytest.fixture(scope="session")
 def engine() -> Engine:

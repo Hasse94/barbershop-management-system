@@ -32,6 +32,7 @@ jobs:
 
     env:
       TEST_DATABASE_URL: postgresql+psycopg://barbershop_app:ci_password@localhost:5432/barbershop_test
+      JWT_SECRET: ci-secret-only-for-tests-not-for-production-use
 
     steps:
       - name: Check out the code
