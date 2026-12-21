@@ -8,6 +8,15 @@ import pytest
 START = "2030-01-15T10:00:00+00:00"
 
 
+@pytest.fixture(autouse=True)
+def as_owner(client, login_as):
+    """These tests check what the endpoints do, so they run as the owner.
+
+    Who may call what is tested in test_api_permissions.py.
+    """
+    client.headers.update(login_as("owner"))
+
+
 @pytest.fixture
 def ids(client):
     """Create a barber, a customer and two services through the API."""

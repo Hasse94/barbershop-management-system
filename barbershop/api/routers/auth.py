@@ -6,7 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from barbershop.api.dependencies import CurrentUserDep, SessionDep
-from barbershop.api.schemas import RegisterRequest, TokenResponse, UserRead
+from barbershop.api.permissions import OwnerDep
+from barbershop.api.schemas import BarberAccountCreate, RegisterRequest, TokenResponse, UserRead
 from barbershop.auth import AuthService
 from barbershop.security import create_access_token
 from barbershop.users import User
@@ -20,6 +21,14 @@ def register(data: RegisterRequest, session: SessionDep) -> User:
     user = AuthService(session).register_customer(
         data.name, data.phone, data.email, data.password
     )
+    session.commit()
+    return user
+
+
+@router.post("/barbers", response_model=UserRead, status_code=status.HTTP_201_CREATED)
+def create_barber_account(data: BarberAccountCreate, session: SessionDep, owner: OwnerDep) -> User:
+    """Owner only: give an existing barber a login account."""
+    user = AuthService(session).create_barber_account(data.barber_id, data.email, data.password)
     session.commit()
     return user
 

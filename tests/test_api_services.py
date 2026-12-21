@@ -2,8 +2,18 @@
 
 from decimal import Decimal
 
+import pytest
+
 HAIRCUT = {"name": "Haircut", "price": "300", "duration_minutes": 30}
 
+
+@pytest.fixture(autouse=True)
+def as_owner(client, login_as):
+    """These tests check what the endpoints do, so they run as the owner.
+
+    Who may call what is tested in test_api_permissions.py.
+    """
+    client.headers.update(login_as("owner"))
 
 def test_add_service(client):
     response = client.post("/services", json=HAIRCUT)

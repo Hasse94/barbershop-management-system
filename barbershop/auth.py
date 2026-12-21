@@ -3,7 +3,7 @@
 from sqlalchemy.orm import Session
 
 from barbershop.customer import Customer
-from barbershop.repositories import CustomerRepository, UserRepository
+from barbershop.repositories import BarberRepository, CustomerRepository, UserRepository
 from barbershop.security import dummy_hash, hash_password, validate_password, verify_password
 from barbershop.users import Role, User
 
@@ -12,6 +12,7 @@ class AuthService:
     """Everything about accounts that is a business action, not HTTP."""
 
     def __init__(self, session: Session) -> None:
+        self._barbers = BarberRepository(session)
         self._customers = CustomerRepository(session)
         self._users = UserRepository(session)
 
@@ -30,6 +31,27 @@ class AuthService:
                 password_hash=hash_password(password),
                 role=Role.CUSTOMER,
                 customer_id=customer.id,
+            )
+        )
+
+    def create_barber_account(self, barber_id: int, email: str, password: str) -> User:
+        """Give an existing barber a login account. Only the owner may call this.
+
+        Raises:
+            ValueError: If the email is invalid or the password is too short.
+            LookupError: If the barber doesn't exist (→ 404 in the API).
+            IntegrityError: If the email is used or the barber already has
+                an account (→ 409 in the API).
+        """
+        validate_password(password)
+        if self._barbers.get(barber_id) is None:
+            raise LookupError("Barber not found.")
+        return self._users.add(
+            User(
+                email=email,
+                password_hash=hash_password(password),
+                role=Role.BARBER,
+                barber_id=barber_id,
             )
         )
 

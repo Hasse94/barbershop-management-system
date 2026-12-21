@@ -87,7 +87,7 @@ class ServiceRead(BaseModel):
 class AppointmentCreate(BaseModel):
     """What a client sends to book an appointment."""
 
-    customer_id: int
+    customer_id: int | None = None  # Owner only: customers always book for themselves
     barber_id: int
     service_ids: list[int]
     start_time: datetime  # ISO format with time zone, e.g. "2030-01-15T10:00:00+01:00"
@@ -151,12 +151,19 @@ class AppointmentRead(BaseModel):
         )
 
 
-
 class RegisterRequest(BaseModel):
     """What a new customer sends to create an account."""
 
     name: str
     phone: str
+    email: str
+    password: str
+
+
+class BarberAccountCreate(BaseModel):
+    """What the owner sends to give an existing barber a login account."""
+
+    barber_id: int
     email: str
     password: str
 
