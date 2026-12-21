@@ -3,7 +3,7 @@
 pytest loads conftest.py automatically, so every test file can use these
 fixtures just by naming them as parameters.
 """
-
+import itertools
 import os
 
 import pytest
@@ -12,6 +12,9 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session
 
 from barbershop.db_models import Base
+from barbershop.repositories import UserRepository
+from barbershop.security import create_access_token
+from barbershop.users import Role, User
 
 load_dotenv()
 
@@ -67,3 +70,35 @@ def client(session: Session):
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
+
+
+
+
+_account_numbers = itertools.count(1)  # Gives every test account its own email
+
+
+@pytest.fixture
+def login_as(session: Session):
+    """Create an account in the test database and return its login header.
+
+    Usage in a test:  headers = login_as("owner")
+                      headers = login_as("barber", barber_id=ali_id)
+    The account is saved directly, without the slow password hashing,
+    and the token is made directly, without calling /auth/login.
+    """
+
+    def _login_as(
+        role: str, barber_id: int | None = None, customer_id: int | None = None
+    ) -> dict[str, str]:
+        user = UserRepository(session).add(
+            User(
+                email=f"account{next(_account_numbers)}@example.com",
+                password_hash="not-used-in-these-tests",
+                role=Role(role),
+                barber_id=barber_id,
+                customer_id=customer_id,
+            )
+        )
+        return {"Authorization": f"Bearer {create_access_token(user.id, user.role.value)}"}
+
+    return _login_as

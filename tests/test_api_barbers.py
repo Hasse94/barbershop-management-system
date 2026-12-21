@@ -1,5 +1,16 @@
 """Tests for the /barbers endpoints, through real HTTP requests."""
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def as_owner(client, login_as):
+    """These tests check what the endpoints do, so they run as the owner.
+
+    Who may call what is tested in test_api_permissions.py.
+    """
+    client.headers.update(login_as("owner"))
+
 
 def test_health_check(client):
     response = client.get("/health")
