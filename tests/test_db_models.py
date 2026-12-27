@@ -12,6 +12,8 @@ def test_all_tables_are_defined():
         "services",
         "appointments",
         "appointment_items",
+        "working_hours",
+        "time_off",
     }
 
 

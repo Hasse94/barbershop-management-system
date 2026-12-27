@@ -7,7 +7,9 @@ Repositories call flush(), never commit(): changes are sent to the database
 inside the current transaction, and the caller decides when to commit.
 """
 
-from sqlalchemy import select
+from datetime import date
+
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from barbershop.appointment import Appointment, AppointmentItem, AppointmentStatus
@@ -19,8 +21,11 @@ from barbershop.db_models import (
     BarberRow,
     CustomerRow,
     ServiceRow,
+    TimeOffRow,
     UserRow,
+    WorkingHoursRow,
 )
+from barbershop.schedule import WeeklySchedule, WorkingHours
 from barbershop.service import Service
 from barbershop.users import Role, User
 
@@ -257,3 +262,62 @@ class UserRepository(Repository):
             is_active=row.is_active,
             id=row.id,
         )
+
+
+class ScheduleRepository:
+    """Saves and loads barbers' working hours and days off.
+
+    Not a Repository subclass: a schedule isn't one row, it is several rows
+    from two tables (working_hours and time_off), loaded together.
+    """
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def get(self, barber_id: int) -> WeeklySchedule:
+        """Load a barber's schedule. A barber with no rows gets an empty one (never working)."""
+        hours = self._session.scalars(
+            select(WorkingHoursRow).where(WorkingHoursRow.barber_id == barber_id)
+        )
+        days_off = self._session.scalars(
+            select(TimeOffRow.date).where(TimeOffRow.barber_id == barber_id)
+        )
+        return WeeklySchedule(
+            [WorkingHours(row.weekday, row.start_time, row.end_time) for row in hours],
+            list(days_off),
+        )
+
+    def replace_working_hours(self, barber_id: int, hours: list[WorkingHours]) -> None:
+        """Replace the barber's whole week with new working hours.
+
+        Raises:
+            ValueError: If two shifts are for the same weekday.
+        """
+        WeeklySchedule(hours)  # Check the rules before deleting anything
+        self._session.execute(delete(WorkingHoursRow).where(WorkingHoursRow.barber_id == barber_id))
+        self._session.add_all(
+            WorkingHoursRow(
+                barber_id=barber_id,
+                weekday=shift.weekday,
+                start_time=shift.start_time,
+                end_time=shift.end_time,
+            )
+            for shift in hours
+        )
+        self._session.flush()
+
+    def add_time_off(self, barber_id: int, day: date) -> None:
+        """Give the barber a day off.
+
+        Raises:
+            IntegrityError: If that date is already a day off (→ 409 in the API).
+        """
+        self._session.add(TimeOffRow(barber_id=barber_id, date=day))
+        self._session.flush()
+
+    def remove_time_off(self, barber_id: int, day: date) -> bool:
+        """Remove a day off. Returns False if it wasn't there."""
+        result = self._session.execute(
+            delete(TimeOffRow).where(TimeOffRow.barber_id == barber_id, TimeOffRow.date == day)
+        )
+        return result.rowcount > 0

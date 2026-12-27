@@ -5,6 +5,7 @@ fixtures just by naming them as parameters.
 """
 import itertools
 import os
+from datetime import time
 
 import pytest
 from dotenv import load_dotenv
@@ -12,7 +13,8 @@ from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session
 
 from barbershop.db_models import Base
-from barbershop.repositories import UserRepository
+from barbershop.repositories import ScheduleRepository, UserRepository
+from barbershop.schedule import WorkingHours
 from barbershop.security import create_access_token
 from barbershop.users import Role, User
 
@@ -102,3 +104,19 @@ def login_as(session: Session):
         return {"Authorization": f"Bearer {create_access_token(user.id, user.role.value)}"}
 
     return _login_as
+
+
+@pytest.fixture
+def open_all_week(session: Session):
+    """Give a barber working hours 08:00–20:00 every day.
+
+    Usage in a test:  open_all_week(barber_id)
+    For tests that are about booking, not about working hours.
+    """
+
+    def _open_all_week(barber_id: int) -> None:
+        ScheduleRepository(session).replace_working_hours(
+            barber_id, [WorkingHours(day, time(8), time(20)) for day in range(7)]
+        )
+
+    return _open_all_week

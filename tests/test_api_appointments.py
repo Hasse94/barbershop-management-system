@@ -18,10 +18,12 @@ def as_owner(client, login_as):
 
 
 @pytest.fixture
-def ids(client):
-    """Create a barber, a customer and two services through the API."""
+def ids(client, open_all_week):
+    """Create a barber who works every day, a customer and two services."""
+    barber_id = client.post("/barbers", json={"name": "Ali", "phone": "073 222 22 22"}).json()["id"]
+    open_all_week(barber_id)
     return {
-        "barber": client.post("/barbers", json={"name": "Ali", "phone": "073 222 22 22"}).json()["id"],
+        "barber": barber_id,
         "customer": client.post(
             "/customers",
             json={"name": "Sara", "phone": "073 111 11 11", "email": "sara@example.com"},
