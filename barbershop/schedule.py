@@ -28,6 +28,8 @@ class WorkingHours:
         """
         if not 0 <= self.weekday <= 6:
             raise ValueError("Weekday must be 0 (Monday) to 6 (Sunday).")
+        if self.start_time.tzinfo or self.end_time.tzinfo:
+            raise ValueError("Working hours are Stockholm time: leave out the time zone.")
         if self.end_time <= self.start_time:
             raise ValueError("A shift must end after it starts.")
 

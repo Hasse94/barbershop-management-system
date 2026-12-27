@@ -28,6 +28,11 @@ def test_shift_must_end_after_it_starts():
         WorkingHours(1, time(18), time(9))
 
 
+def test_times_with_a_time_zone_are_refused():
+    with pytest.raises(ValueError):
+        WorkingHours(1, time(9, tzinfo=timezone.utc), time(18))
+
+
 def test_only_one_shift_per_weekday():
     with pytest.raises(ValueError):
         WeeklySchedule([NINE_TO_SIX, WorkingHours(1, time(10), time(12))])
