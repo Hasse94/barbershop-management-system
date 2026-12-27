@@ -97,6 +97,12 @@ Customers create their own account with `POST /auth/register`. The owner creates
 
 The full permission table is in [docs/security-design.md](docs/security-design.md).
 
+## Design documents
+- [Domain design](docs/design.md)
+- [Database design](docs/database-design.md)
+- [Security design](docs/security-design.md)
+- [Scheduling and reports design](docs/scheduling-and-reports-design.md)
+
 ## Roadmap
 - [x] Phase 0 – Project setup and Git workflow
 - [x] Phase 1 – Domain model in pure Python (OOP)
