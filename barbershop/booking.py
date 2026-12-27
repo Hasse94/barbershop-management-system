@@ -15,6 +15,7 @@ from barbershop.repositories import (
     AppointmentRepository,
     BarberRepository,
     CustomerRepository,
+    ScheduleRepository,
     ServiceRepository,
 )
 
@@ -27,6 +28,7 @@ class BookingService:
         self._barbers = BarberRepository(session)
         self._customers = CustomerRepository(session)
         self._services = ServiceRepository(session)
+        self._schedules = ScheduleRepository(session)
 
     def book(
         self,
@@ -41,8 +43,8 @@ class BookingService:
         Raises:
             LookupError: If the customer, barber or a service doesn't exist.
             ValueError: If a booking rule is broken: no services, inactive
-                barber or service, no time zone, time in the past, or the
-                barber is already booked then.
+                barber or service, no time zone, time in the past, outside
+                the barber's working hours, or the barber is already booked then.
         """
         # 1. Load everything. A missing id is a LookupError (→ 404 in the API).
         customer = self._require(self._customers, customer_id, "Customer")
@@ -52,11 +54,13 @@ class BookingService:
         # 2. The domain checks its own rules (services, active, time zone).
         appointment = Appointment(customer, barber, services, start_time)
 
-        # 3. Rules that need the clock or the other appointments.
+        # 3. Rules that need the clock, the schedule or the other appointments.
         if now is None:
             now = datetime.now(timezone.utc)
         if appointment.start_time <= now:
             raise ValueError("Cannot book an appointment in the past.")
+        if not self._schedules.get(barber_id).covers(appointment.start_time, appointment.end_time):
+            raise ValueError("The barber isn't working at that time.")
         if self._is_barber_busy(appointment):
             raise ValueError("The barber is already booked at that time.")
 

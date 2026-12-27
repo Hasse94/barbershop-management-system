@@ -9,7 +9,7 @@ START = "2030-01-15T10:00:00+00:00"
 
 
 @pytest.fixture
-def shop(client, login_as):
+def shop(client, login_as, open_all_week):
     """A small shop: two barbers, two customers, one service and one booking.
 
     Returns the ids, and a login header for every person.
@@ -21,6 +21,8 @@ def shop(client, login_as):
 
     ali = create("/barbers", {"name": "Ali", "phone": "073 222 22 22"})
     omar = create("/barbers", {"name": "Omar", "phone": "073 333 33 33"})
+    open_all_week(ali)
+    open_all_week(omar)
     sara = create(
         "/customers", {"name": "Sara", "phone": "073 111 11 11", "email": "sara@example.com"}
     )
