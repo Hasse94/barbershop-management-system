@@ -5,7 +5,7 @@ They are separate from the domain classes, so the API can change shape
 without touching the business rules.
 """
 
-from datetime import datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict
@@ -185,3 +185,27 @@ class UserRead(BaseModel):
     role: Role
     barber_id: int | None
     customer_id: int | None
+
+
+class WorkingHoursItem(BaseModel):
+    """One weekday's shift. weekday: 0 = Monday … 6 = Sunday. Times are Stockholm time."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    weekday: int
+    start_time: time  # e.g. "09:00"
+    end_time: time
+
+
+class TimeOffCreate(BaseModel):
+    """A date the barber doesn't work."""
+
+    day: date  # e.g. "2030-07-01". Not named "date": that would hide the date type
+
+
+class ScheduleRead(BaseModel):
+    """A barber's week and days off."""
+
+    barber_id: int
+    working_hours: list[WorkingHoursItem]
+    time_off: list[date]
