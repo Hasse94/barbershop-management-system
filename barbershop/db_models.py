@@ -5,10 +5,20 @@ classes (Barber, Service, Appointment, ...). Repositories, added later,
 convert between the two.
 """
 
-from datetime import datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, MetaData, Numeric, String, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    MetaData,
+    Numeric,
+    String,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from barbershop.appointment import AppointmentStatus
@@ -139,3 +149,31 @@ class UserRow(Base):
     barber_id: Mapped[int | None] = mapped_column(ForeignKey("barbers.id"), unique=True)
     customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id"), unique=True)
     is_active: Mapped[bool] = mapped_column(default=True, server_default=text("true"))
+
+
+class WorkingHoursRow(Base):
+    """One row per barber and weekday they work. A missing weekday is a day off."""
+
+    __tablename__ = "working_hours"
+    __table_args__ = (
+        UniqueConstraint("barber_id", "weekday"),  # One shift per weekday
+        CheckConstraint("weekday BETWEEN 0 AND 6", name="weekday_valid"),
+        CheckConstraint("end_time > start_time", name="shift_valid"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    barber_id: Mapped[int] = mapped_column(ForeignKey("barbers.id"))
+    weekday: Mapped[int]
+    start_time: Mapped[time]  # Local shop time, no time zone
+    end_time: Mapped[time]
+
+
+class TimeOffRow(Base):
+    """One row per date a barber doesn't work: vacation, sick day."""
+
+    __tablename__ = "time_off"
+    __table_args__ = (UniqueConstraint("barber_id", "date"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    barber_id: Mapped[int] = mapped_column(ForeignKey("barbers.id"))
+    date: Mapped[date]
