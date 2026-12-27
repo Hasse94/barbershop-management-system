@@ -11,15 +11,17 @@ I'm building it step by step to strengthen my backend skills, starting with obje
 - Track appointment status: scheduled, completed, cancelled, no-show
 - Calculate each barber's earnings, including tips
 - Manage available services and prices
+- User accounts with login and role-based access
 
 ### Roles
-- **Owner:** manages barbers, services and reports
+- **Owner:** manages barbers, services, customers and reports
 - **Barber:** sees and updates their own appointments
 - **Customer:** books and manages their own appointments
 
 ## Tech Stack
 - **Backend:** Python, FastAPI, Pydantic, SQLAlchemy, Alembic
 - **Database:** PostgreSQL
+- **Security:** Argon2 password hashing (pwdlib), JWT access tokens (PyJWT)
 - **Frontend:** React, TypeScript, Vite
 - **Testing:** pytest, ruff
 - **DevOps:** Docker, GitHub Actions, Render, Vercel
@@ -42,10 +44,18 @@ cd barbershop-management-system
 python -m venv .venv
 .venv\Scripts\Activate.ps1        # Mac/Linux: source .venv/bin/activate
 python -m pip install -r requirements.txt
-cp .env.example .env              # then put your password in .env
+cp .env.example .env              # then fill in .env (see below)
 python -m alembic upgrade head    # creates the tables
 python -m pytest
 ```
+
+In `.env`, put your database password in both URLs, and set `JWT_SECRET` to a long random key. This command creates one:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Never commit `.env`: it is ignored by Git on purpose.
 
 ## Running the API
 
@@ -54,6 +64,38 @@ python -m uvicorn barbershop.api.main:app --reload
 ```
 
 Then open http://127.0.0.1:8000/docs to try every endpoint in the browser.
+
+### Creating the owner account
+
+There is no public way to become owner. Create the account once, from the command line:
+
+```bash
+python -m barbershop.create_owner
+```
+
+It asks for an email and a password (hidden while typing, at least 8 characters).
+
+### Logging in
+
+1. In `/docs`, click **Authorize**.
+2. Enter your email in the **username** field, and your password.
+3. Every request you send from `/docs` now carries your token. It is valid for 30 minutes.
+
+Customers create their own account with `POST /auth/register`. The owner creates barber accounts with `POST /auth/barbers`.
+
+## Security
+
+- Passwords are stored only as Argon2 hashes, never as plain text.
+- A failed login gives the same answer for a wrong email and a wrong password, so the login form can't be used to find out who has an account.
+- Every endpoint checks who is calling:
+  - **401:** no token, or an invalid or expired token
+  - **403:** logged in, but the role isn't allowed to do this
+  - **404:** the item doesn't exist, or belongs to someone else
+- Customers can only see and change their own data, and always book for themselves.
+- Barbers can only see and handle their own appointments.
+- The list of services is public. Everything else needs a login.
+
+The full permission table is in [docs/security-design.md](docs/security-design.md).
 
 ## Roadmap
 - [x] Phase 0 – Project setup and Git workflow
@@ -73,7 +115,10 @@ Then open http://127.0.0.1:8000/docs to try every endpoint in the browser.
   - [x] Barbers, customers and services
   - [x] Booking and appointment status changes
 
-- [ ] Phase 4 – Authentication and role-based access
+- [x] Phase 4 – Authentication and role-based access
+  - [x] Security design
+  - [x] Accounts, password hashing and login
+  - [x] Role and ownership checks on every endpoint
 
 - [ ] Phase 5 – Earnings reports and availability search
 
@@ -82,6 +127,6 @@ Then open http://127.0.0.1:8000/docs to try every endpoint in the browser.
 - [ ] Phase 7 – Docker, CI/CD and deployment
 
 ## Status
-✅ Phase 3 is done: the full API works, with 138 tests.
+✅ Phase 4 is done: login, roles and permission checks on every endpoint, with 179 tests.
 
-🚧 Working on Phase 4: login and role-based access.
+🚧 Next: Phase 5, earnings reports and availability search.
