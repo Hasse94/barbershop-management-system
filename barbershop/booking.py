@@ -5,12 +5,13 @@ using the repositories to load and save, and the domain classes for the rules.
 It doesn't know about HTTP, so any caller (the API, a script, a test) can use it.
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
 from barbershop.appointment import Appointment, AppointmentStatus
+from barbershop.availability import free_start_times
 from barbershop.repositories import (
     AppointmentRepository,
     BarberRepository,
@@ -66,6 +67,45 @@ class BookingService:
 
         # 4. Every check passed: save it.
         return self._appointments.add(appointment)
+
+    def availability(
+        self,
+        barber_id: int,
+        service_ids: list[int],
+        day: date,
+        now: datetime | None = None,
+    ) -> tuple[int, list[datetime]]:
+        """The free start times for these services with one barber on one day.
+
+        Returns:
+            The booking's length in minutes, and the free start times. The list is
+            empty if the barber is inactive or not working, or the day has passed.
+
+        Raises:
+            LookupError: If the barber or a service doesn't exist.
+            ValueError: If no service is chosen, or a service is inactive.
+        """
+        barber = self._require(self._barbers, barber_id, "Barber")
+        services = [self._require(self._services, sid, "Service") for sid in service_ids]
+        if not services:
+            raise ValueError("Choose at least one service.")
+        if any(not service.is_active for service in services):
+            raise ValueError("Cannot book an inactive service.")
+        minutes = sum(service.duration_minutes for service in services)
+
+        if now is None:
+            now = datetime.now(timezone.utc)
+        shift = self._schedules.get(barber_id).shift_on(day)
+        if not barber.is_active or shift is None or shift[1] <= now:
+            return minutes, []
+
+        # Look one day back too: an earlier appointment could reach into the shift.
+        shift_start, shift_end = shift
+        booked = self._appointments.list_scheduled_between(
+            barber_id, shift_start - timedelta(days=1), shift_end
+        )
+        busy = [(a.start_time, a.end_time) for a in booked]
+        return minutes, free_start_times(shift, timedelta(minutes=minutes), busy, now)
 
     def get(self, appointment_id: int) -> Appointment:
         """Load one appointment.
