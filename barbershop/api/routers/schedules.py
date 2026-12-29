@@ -1,6 +1,7 @@
 """Schedule endpoints: working hours, days off and free times, under /barbers/{barber_id}.
 
-Any logged-in user may see a schedule; only the owner may change it.
+A schedule shows days off, so only the owner and that barber may see it.
+Only the owner may change it.
 Free times are public: no login needed.
 """
 
@@ -9,9 +10,9 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
-from barbershop.api.dependencies import CurrentUserDep, SessionDep
+from barbershop.api.dependencies import SessionDep
 from barbershop.api.lookups import get_or_404
-from barbershop.api.permissions import OwnerDep
+from barbershop.api.permissions import OwnerDep, OwnerOrBarberDep, ensure_own_schedule
 from barbershop.api.schemas import (
     AvailabilityRead,
     ScheduleRead,
@@ -36,8 +37,9 @@ def _schedule_response(repository: ScheduleRepository, barber_id: int) -> Schedu
 
 
 @router.get("/{barber_id}/schedule", response_model=ScheduleRead)
-def get_schedule(barber_id: int, session: SessionDep, user: CurrentUserDep) -> ScheduleRead:
-    """A barber's working hours and days off."""
+def get_schedule(barber_id: int, session: SessionDep, user: OwnerOrBarberDep) -> ScheduleRead:
+    """The owner, or the barber themself: working hours and days off."""
+    ensure_own_schedule(user, barber_id)
     get_or_404(BarberRepository(session), barber_id, "Barber")
     return _schedule_response(ScheduleRepository(session), barber_id)
 

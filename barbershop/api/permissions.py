@@ -52,6 +52,17 @@ def ensure_own_customer(user: User, customer_id: int) -> None:
     raise LookupError("Customer not found.")
 
 
+def ensure_own_schedule(user: User, barber_id: int) -> None:
+    """Let the owner through, and a barber only to their own schedule.
+
+    Raises:
+        LookupError: For another barber's schedule (→ 404).
+    """
+    if user.role is Role.OWNER or user.barber_id == barber_id:
+        return
+    raise LookupError("Barber not found.")
+
+
 def can_see_appointment(user: User, appointment: Appointment) -> bool:
     """True if the appointment belongs to this user, or the user is the owner."""
     if user.role is Role.OWNER:
