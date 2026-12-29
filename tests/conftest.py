@@ -5,14 +5,14 @@ fixtures just by naming them as parameters.
 """
 import itertools
 import os
-from datetime import time
+from datetime import datetime, time, timezone
 
 import pytest
 from dotenv import load_dotenv
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session
 
-from barbershop.db_models import Base
+from barbershop.db_models import AppointmentRow, Base
 from barbershop.repositories import ScheduleRepository, UserRepository
 from barbershop.schedule import WorkingHours
 from barbershop.security import create_access_token
@@ -120,3 +120,19 @@ def open_all_week(session: Session):
         )
 
     return _open_all_week
+
+
+@pytest.fixture
+def move_to_past(session: Session):
+    """Pretend an appointment has already started, by moving it back in time.
+
+    Usage in a test:  move_to_past(appointment_id)
+    The API refuses bookings in the past, so tests book ahead and then move them.
+    """
+
+    def _move_to_past(appointment_id: int) -> None:
+        row = session.get(AppointmentRow, appointment_id)
+        row.start_time = datetime(2020, 1, 15, 10, tzinfo=timezone.utc)
+        session.flush()
+
+    return _move_to_past
