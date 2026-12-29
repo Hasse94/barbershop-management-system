@@ -42,7 +42,7 @@ CREATE DATABASE barbershop_test OWNER barbershop_app;
 Then set up the project:
 
 ```bash
-git clone https://github.com/Hasse94/barbershop-management-system.git
+git clone https://github.com/Houssam-sabbagh/barbershop-management-system.git
 cd barbershop-management-system
 python -m venv .venv
 .venv\Scripts\Activate.ps1        # Mac/Linux: source .venv/bin/activate
