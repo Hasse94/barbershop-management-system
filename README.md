@@ -15,6 +15,7 @@ I'm building it step by step to strengthen my backend skills, starting with obje
 - Weekly working hours and days off for each barber
 - Search free start times without logging in
 - Browse barbers and their weekly hours without logging in
+- Paged customer and appointment lists, with appointments filtered by status and date
 
 ### Roles
 - **Owner:** manages barbers, working hours, services, customers and reports
@@ -102,6 +103,18 @@ The owner sees every barber's earnings from completed appointments, and a barber
 GET /reports/earnings?from=2030-01-01&to=2030-01-31
 ```
 
+### Long lists
+
+`GET /customers` and `GET /appointments` answer one page at a time. `limit` is 50 by default and at most 100, and `offset` says how many to skip:
+
+```
+GET /appointments?barber_id=1&status=scheduled&from=2030-01-01&to=2030-01-31&limit=20&offset=40
+```
+
+```json
+{"items": [], "total": 312, "limit": 20, "offset": 40}
+```
+
 ## Security
 
 - Passwords are stored only as Argon2 hashes, never as plain text.
@@ -150,7 +163,7 @@ The full permission table is in [docs/security-design.md](docs/security-design.m
   - [x] Working hours and days off
   - [x] Availability search
   - [x] Earnings reports
-  - [ ] Pagination and filtering
+  - [x] Pagination and filtering
   - [ ] Protection against double booking
 
 - [ ] Phase 6 – Frontend
@@ -158,6 +171,6 @@ The full permission table is in [docs/security-design.md](docs/security-design.m
 - [ ] Phase 7 – Docker, CI/CD and deployment
 
 ## Status
-🚧 Phase 5 in progress: working hours, days off, availability search, a public barber list and earnings reports are done, with 255 tests.
+🚧 Phase 5 in progress: working hours, days off, availability search, a public barber list, earnings reports and paged lists are done, with 266 tests.
 
-Next: pagination and filtering.
+Next: protection against double booking.
