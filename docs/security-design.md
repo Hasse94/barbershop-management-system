@@ -66,6 +66,7 @@ exists or not, so nobody can use the login form to find out who has an account.
 | List a barber's appointments | | | Own only | ✅ |
 | Complete, mark no-show | | | Own only | ✅ |
 | Cancel | | Own only | Own only | ✅ |
+| See the earnings report | | | Own only | ✅ |
 
 "Own only" means the server checks that the appointment or customer belongs
 to the logged-in user. Asking for someone else's gives 404, not 403, so the

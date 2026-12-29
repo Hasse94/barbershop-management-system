@@ -226,3 +226,30 @@ class BarberPublic(BaseModel):
     id: int
     name: str
     working_hours: list[WorkingHoursItem]
+
+
+class EarningsTotals(BaseModel):
+    """Money earned, with services and tips kept apart."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    completed_appointments: int
+    service_revenue: Decimal
+    tips: Decimal
+    total: Decimal
+
+
+class BarberEarningsRead(EarningsTotals):
+    """One barber's row in the earnings report."""
+
+    barber_id: int
+    name: str
+
+
+class EarningsReport(BaseModel):
+    """Earnings per barber for a period, and the sum of the rows."""
+
+    first_day: date = Field(serialization_alias="from")  # Sent as "from" in the JSON
+    last_day: date = Field(serialization_alias="to")
+    barbers: list[BarberEarningsRead]
+    total: EarningsTotals
