@@ -55,7 +55,7 @@ exists or not, so nobody can use the login form to find out who has an account.
 | See active barbers and their weekly hours | ✅ | ✅ | ✅ | ✅ |
 | Search free start times | ✅ | ✅ | ✅ | ✅ |
 | See barbers' phone numbers and inactive barbers | | | | ✅ |
-| See a barber's days off | | | | ✅ |
+| See a barber's days off | | | Own only | ✅ |
 | Set working hours and days off | | | | ✅ |
 | Add, deactivate barbers | | | | ✅ |
 | Add services, change prices, deactivate | | | | ✅ |
