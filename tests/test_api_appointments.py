@@ -103,8 +103,9 @@ def test_inactive_service_cannot_be_booked(client, ids):
 
 # ---------- Status changes ----------
 
-def test_complete_with_tip(client, ids):
+def test_complete_with_tip(client, ids, move_to_past):
     appointment_id = book(client, ids).json()["id"]
+    move_to_past(appointment_id)
 
     response = client.post(f"/appointments/{appointment_id}/complete", json={"tip": "50"})
 
@@ -112,9 +113,29 @@ def test_complete_with_tip(client, ids):
     assert Decimal(response.json()["tip"]) == Decimal("50")
 
 
-def test_cancelled_appointment_cannot_be_completed(client, ids):
+@pytest.mark.parametrize("action", ["complete", "no-show"])
+def test_future_appointment_cannot_be_closed(client, ids, action):
+    appointment_id = book(client, ids).json()["id"]
+
+    response = client.post(f"/appointments/{appointment_id}/{action}")
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "The appointment hasn't started yet."
+
+
+def test_started_appointment_can_be_marked_no_show(client, ids, move_to_past):
+    appointment_id = book(client, ids).json()["id"]
+    move_to_past(appointment_id)
+
+    response = client.post(f"/appointments/{appointment_id}/no-show")
+
+    assert response.json()["status"] == "no_show"
+
+
+def test_cancelled_appointment_cannot_be_completed(client, ids, move_to_past):
     appointment_id = book(client, ids).json()["id"]
     client.post(f"/appointments/{appointment_id}/cancel")
+    move_to_past(appointment_id)  # So it is refused for being cancelled, not for being early
 
     assert client.post(f"/appointments/{appointment_id}/complete").status_code == 422
 

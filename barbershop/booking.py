@@ -124,9 +124,16 @@ class BookingService:
             appointments = [a for a in appointments if a.status is status]
         return appointments
 
-    def complete(self, appointment_id: int, tip: Decimal = Decimal("0")) -> Appointment:
-        """Mark an appointment as completed, with an optional tip."""
+    def complete(
+        self, appointment_id: int, tip: Decimal = Decimal("0"), now: datetime | None = None
+    ) -> Appointment:
+        """Mark an appointment as completed, with an optional tip.
+
+        Raises:
+            ValueError: If it hasn't started yet, or isn't scheduled.
+        """
         appointment = self.get(appointment_id)
+        self._ensure_started(appointment, now)
         appointment.complete(tip)  # The domain checks the status and tip rules
         self._appointments.update(appointment)
         return appointment
@@ -138,9 +145,14 @@ class BookingService:
         self._appointments.update(appointment)
         return appointment
 
-    def mark_no_show(self, appointment_id: int) -> Appointment:
-        """Mark that the customer didn't come."""
+    def mark_no_show(self, appointment_id: int, now: datetime | None = None) -> Appointment:
+        """Mark that the customer didn't come.
+
+        Raises:
+            ValueError: If it hasn't started yet, or isn't scheduled.
+        """
         appointment = self.get(appointment_id)
+        self._ensure_started(appointment, now)
         appointment.mark_no_show()
         self._appointments.update(appointment)
         return appointment
@@ -151,6 +163,14 @@ class BookingService:
         """True if the new appointment overlaps one of the barber's scheduled appointments."""
         scheduled = self.list_for_barber(new.barber.id, AppointmentStatus.SCHEDULED)
         return any(new.overlaps_with(existing) for existing in scheduled)
+
+    @staticmethod
+    def _ensure_started(appointment: Appointment, now: datetime | None) -> None:
+        """Nobody can have come, or failed to come, before the start time."""
+        if now is None:
+            now = datetime.now(timezone.utc)
+        if appointment.start_time > now:
+            raise ValueError("The appointment hasn't started yet.")
 
     @staticmethod
     def _require(repository, obj_id: int, label: str):
