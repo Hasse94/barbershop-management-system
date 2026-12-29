@@ -8,7 +8,7 @@ without touching the business rules.
 from datetime import date, datetime, time
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from barbershop.appointment import Appointment, AppointmentStatus
 from barbershop.users import Role
@@ -209,3 +209,12 @@ class ScheduleRead(BaseModel):
     barber_id: int
     working_hours: list[WorkingHoursItem]
     time_off: list[date]
+
+
+class AvailabilityRead(BaseModel):
+    """The free start times for a booking with one barber on one day."""
+
+    barber_id: int
+    day: date = Field(serialization_alias="date")  # Sent as "date" in the JSON
+    duration_minutes: int
+    free_start_times: list[datetime]

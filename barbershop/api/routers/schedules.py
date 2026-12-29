@@ -1,16 +1,24 @@
-"""Schedule endpoints: /barbers/{barber_id}/schedule, working hours and days off.
+"""Schedule endpoints: working hours, days off and free times, under /barbers/{barber_id}.
 
 Any logged-in user may see a schedule; only the owner may change it.
+Free times are public: no login needed.
 """
 
 from datetime import date
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 
 from barbershop.api.dependencies import CurrentUserDep, SessionDep
 from barbershop.api.lookups import get_or_404
 from barbershop.api.permissions import OwnerDep
-from barbershop.api.schemas import ScheduleRead, TimeOffCreate, WorkingHoursItem
+from barbershop.api.schemas import (
+    AvailabilityRead,
+    ScheduleRead,
+    TimeOffCreate,
+    WorkingHoursItem,
+)
+from barbershop.booking import BookingService
 from barbershop.repositories import BarberRepository, ScheduleRepository
 from barbershop.schedule import WorkingHours
 
@@ -72,3 +80,20 @@ def remove_time_off(barber_id: int, day: date, session: SessionDep, owner: Owner
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Day off not found.")
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/{barber_id}/availability", response_model=AvailabilityRead)
+def get_availability(
+    barber_id: int,
+    day: Annotated[date, Query(alias="date")],
+    service_ids: Annotated[list[int], Query(max_length=10)],
+    session: SessionDep,
+) -> AvailabilityRead:
+    """Public: the free start times for the chosen services. Never shows who booked the rest.
+
+    Example: /barbers/1/availability?date=2030-01-15&service_ids=1&service_ids=2
+    """
+    minutes, times = BookingService(session).availability(barber_id, service_ids, day)
+    return AvailabilityRead(
+        barber_id=barber_id, day=day, duration_minutes=minutes, free_start_times=times
+    )
