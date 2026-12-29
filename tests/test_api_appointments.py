@@ -158,8 +158,44 @@ def test_list_barber_appointments_by_status(client, ids):
     earlier_id = book(client, ids).json()["id"]
     client.post(f"/appointments/{later_id}/cancel")
 
-    all_ids = [a["id"] for a in client.get(f"/appointments?barber_id={ids['barber']}").json()]
-    scheduled = client.get(f"/appointments?barber_id={ids['barber']}&status=scheduled").json()
+    url = f"/appointments?barber_id={ids['barber']}"
+    everything = client.get(url).json()
+    scheduled = client.get(f"{url}&status=scheduled").json()
 
-    assert all_ids == [earlier_id, later_id]  # Earliest first
-    assert [a["id"] for a in scheduled] == [earlier_id]
+    assert [a["id"] for a in everything["items"]] == [earlier_id, later_id]  # Earliest first
+    assert [a["id"] for a in scheduled["items"]] == [earlier_id]
+    assert scheduled["total"] == 1  # The total follows the filter
+
+
+def test_appointments_come_in_pages(client, ids):
+    first_id = book(client, ids).json()["id"]
+    second_id = book(client, ids, start=at(60)).json()["id"]
+    third_id = book(client, ids, start=at(120)).json()["id"]
+    url = f"/appointments?barber_id={ids['barber']}&limit=2"
+
+    first = client.get(url).json()
+    second = client.get(f"{url}&offset=2").json()
+
+    assert [a["id"] for a in first["items"]] == [first_id, second_id]
+    assert [a["id"] for a in second["items"]] == [third_id]
+    assert (first["total"], second["total"]) == (3, 3)
+
+
+def test_filter_appointments_by_date(client, ids):
+    book(client, ids)  # 15 January
+    next_day = book(client, ids, start="2030-01-16T10:00:00+00:00").json()["id"]
+    book(client, ids, start="2030-01-17T10:00:00+00:00")
+    url = f"/appointments?barber_id={ids['barber']}"
+
+    one_day = client.get(f"{url}&from=2030-01-16&to=2030-01-16").json()
+    from_only = client.get(f"{url}&from=2030-01-16").json()
+
+    assert [a["id"] for a in one_day["items"]] == [next_day]
+    assert (one_day["total"], from_only["total"]) == (1, 2)
+
+
+@pytest.mark.parametrize("query", ["from=2030-02-01&to=2030-01-01", "to=9999-12-31", "from=soon"])
+def test_bad_date_filter_is_422(client, ids, query):
+    response = client.get(f"/appointments?barber_id={ids['barber']}&{query}")
+
+    assert response.status_code == 422

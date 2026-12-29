@@ -167,7 +167,7 @@ def test_barber_lists_only_own_appointments(client, shop):
     own = client.get("/appointments", headers=shop["as_ali"])
     other = client.get(f"/appointments?barber_id={shop['ali']}", headers=shop["as_omar"])
 
-    assert [a["id"] for a in own.json()] == [shop["booking"]]
+    assert [a["id"] for a in own.json()["items"]] == [shop["booking"]]
     assert other.status_code == 404
 
 

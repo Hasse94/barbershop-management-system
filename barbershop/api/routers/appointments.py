@@ -7,9 +7,13 @@ Who may do what is checked here, following docs/security-design.md:
 - The owner may do everything.
 """
 
-from fastapi import APIRouter, status
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
 
 from barbershop.api.dependencies import CurrentUserDep, SessionDep
+from barbershop.api.pagination import DEFAULT_LIMIT, LimitParam, OffsetParam, Page
 from barbershop.api.permissions import OwnerOrBarberDep, OwnerOrCustomerDep, can_see_appointment
 from barbershop.api.schemas import AppointmentCompletion, AppointmentCreate, AppointmentRead
 from barbershop.appointment import Appointment, AppointmentStatus
@@ -54,14 +58,20 @@ def book_appointment(
     return AppointmentRead.from_domain(appointment)
 
 
-@router.get("", response_model=list[AppointmentRead])
+@router.get("", response_model=Page[AppointmentRead])
 def list_barber_appointments(
     session: SessionDep,
     user: OwnerOrBarberDep,
     barber_id: int | None = None,
     status: AppointmentStatus | None = None,
-) -> list[AppointmentRead]:
-    """A barber's appointments, earliest first. Example: ?barber_id=1&status=scheduled
+    first_day: Annotated[date | None, Query(alias="from")] = None,
+    last_day: Annotated[date | None, Query(alias="to")] = None,
+    limit: LimitParam = DEFAULT_LIMIT,
+    offset: OffsetParam = 0,
+) -> Page[AppointmentRead]:
+    """One page of a barber's appointments, earliest first.
+
+    Example: ?barber_id=1&status=scheduled&from=2030-01-01&to=2030-01-31
 
     A barber always gets their own list and may leave out barber_id.
     The owner must send barber_id.
@@ -73,8 +83,11 @@ def list_barber_appointments(
     elif barber_id is None:
         raise ValueError("barber_id is required.")
 
-    appointments = BookingService(session).list_for_barber(barber_id, status)
-    return [AppointmentRead.from_domain(a) for a in appointments]
+    appointments, total = BookingService(session).page_for_barber(
+        barber_id, limit, offset, status, first_day, last_day
+    )
+    items = [AppointmentRead.from_domain(a) for a in appointments]
+    return Page[AppointmentRead](items=items, total=total, limit=limit, offset=offset)
 
 
 @router.get("/{appointment_id}", response_model=AppointmentRead)
