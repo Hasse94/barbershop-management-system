@@ -12,9 +12,11 @@ I'm building it step by step to strengthen my backend skills, starting with obje
 - Calculate each barber's earnings, including tips
 - Manage available services and prices
 - User accounts with login and role-based access
+- Weekly working hours and days off for each barber
+- Search free start times without logging in
 
 ### Roles
-- **Owner:** manages barbers, services, customers and reports
+- **Owner:** manages barbers, working hours, services, customers and reports
 - **Barber:** sees and updates their own appointments
 - **Customer:** books and manages their own appointments
 
@@ -83,17 +85,25 @@ It asks for an email and a password (hidden while typing, at least 8 characters)
 
 Customers create their own account with `POST /auth/register`. The owner creates barber accounts with `POST /auth/barbers`.
 
+### Working hours and free times
+
+A barber can't be booked until the owner sets their working hours with `PUT /barbers/{id}/working-hours`. All hours are Stockholm time. Anyone can then search for free start times:
+
+```
+GET /barbers/1/availability?date=2030-01-15&service_ids=1
+```
+
 ## Security
 
 - Passwords are stored only as Argon2 hashes, never as plain text.
 - A failed login gives the same answer for a wrong email and a wrong password, so the login form can't be used to find out who has an account.
-- Every endpoint checks who is calling:
+- Every protected endpoint checks who is calling:
   - **401:** no token, or an invalid or expired token
   - **403:** logged in, but the role isn't allowed to do this
   - **404:** the item doesn't exist, or belongs to someone else
 - Customers can only see and change their own data, and always book for themselves.
 - Barbers can only see and handle their own appointments.
-- The list of services is public. Everything else needs a login.
+- The list of services and the free-time search are public, and never show who has booked.
 
 The full permission table is in [docs/security-design.md](docs/security-design.md).
 
@@ -126,13 +136,19 @@ The full permission table is in [docs/security-design.md](docs/security-design.m
   - [x] Accounts, password hashing and login
   - [x] Role and ownership checks on every endpoint
 
-- [ ] Phase 5 – Earnings reports and availability search
+- [ ] Phase 5 – Scheduling, availability and earnings reports
+  - [x] Scheduling and reports design
+  - [x] Working hours and days off
+  - [x] Availability search
+  - [ ] Earnings reports
+  - [ ] Pagination and filtering
+  - [ ] Protection against double booking
 
 - [ ] Phase 6 – Frontend
 
 - [ ] Phase 7 – Docker, CI/CD and deployment
 
 ## Status
-✅ Phase 4 is done: login, roles and permission checks on every endpoint, with 179 tests.
+🚧 Phase 5 in progress: working hours, days off and availability search are done, with 233 tests.
 
-🚧 Next: Phase 5, earnings reports and availability search.
+Next: earnings reports.

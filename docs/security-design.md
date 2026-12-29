@@ -53,6 +53,9 @@ exists or not, so nobody can use the login form to find out who has an account.
 | Health check, list active services | ✅ | ✅ | ✅ | ✅ |
 | Register, log in | ✅ | | | |
 | List barbers | | ✅ | ✅ | ✅ |
+| Search free start times | ✅ | ✅ | ✅ | ✅ |
+| See a barber's schedule | | ✅ | ✅ | ✅ |
+| Set working hours and days off | | | | ✅ |
 | Add, deactivate barbers | | | | ✅ |
 | Add services, change prices, deactivate | | | | ✅ |
 | List all customers | | | | ✅ |

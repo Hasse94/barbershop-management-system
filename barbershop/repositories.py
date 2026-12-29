@@ -7,7 +7,7 @@ Repositories call flush(), never commit(): changes are sent to the database
 inside the current transaction, and the caller decides when to commit.
 """
 
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -196,6 +196,26 @@ class AppointmentRepository:
         rows = self._session.scalars(
             select(AppointmentRow)
             .where(AppointmentRow.barber_id == barber_id)
+            .order_by(AppointmentRow.start_time)
+        )
+        return [self._to_domain(row) for row in rows]
+
+    def list_scheduled_between(
+        self, barber_id: int, start: datetime, end: datetime
+    ) -> list[Appointment]:
+        """One barber's scheduled appointments that start in the period, earliest first.
+
+        The period includes start but not end. Only that part of the calendar is
+        loaded, not the barber's whole history.
+        """
+        rows = self._session.scalars(
+            select(AppointmentRow)
+            .where(
+                AppointmentRow.barber_id == barber_id,
+                AppointmentRow.status == AppointmentStatus.SCHEDULED.value,
+                AppointmentRow.start_time >= start,
+                AppointmentRow.start_time < end,
+            )
             .order_by(AppointmentRow.start_time)
         )
         return [self._to_domain(row) for row in rows]

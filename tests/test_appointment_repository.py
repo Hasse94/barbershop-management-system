@@ -110,6 +110,19 @@ def test_list_for_barber_is_ordered_by_time(session, customer, barber, haircut):
     assert [a.id for a in repo.list_for_barber(barber.id)] == [earlier.id, later.id]
 
 
+def test_list_scheduled_between_returns_only_that_period(session, customer, barber, haircut):
+    repo = AppointmentRepository(session)
+    inside = repo.add(Appointment(customer, barber, [haircut], START))
+    cancelled = repo.add(Appointment(customer, barber, [haircut], START + timedelta(hours=1)))
+    cancelled.cancel()
+    repo.update(cancelled)
+    repo.add(Appointment(customer, barber, [haircut], START + timedelta(days=7)))  # Next week
+
+    found = repo.list_scheduled_between(barber.id, START, START + timedelta(days=1))
+
+    assert [a.id for a in found] == [inside.id]
+
+
 def test_unsaved_barber_cannot_be_booked(session, customer, haircut):
     unsaved = Barber("Omar", "073 333 33 33")
 
