@@ -48,7 +48,7 @@ def shop(client, login_as, open_all_week):
 # ---------- 401: not logged in ----------
 
 def test_no_token_is_401(client):
-    assert client.get("/barbers").status_code == 401
+    assert client.get("/barbers/manage").status_code == 401
 
 
 def test_services_are_public(client):
@@ -61,6 +61,7 @@ def test_services_are_public(client):
     ("method", "url"),
     [
         ("post", "/barbers"),
+        ("get", "/barbers/manage"),
         ("post", "/services"),
         ("patch", "/services/1"),
         ("get", "/customers"),

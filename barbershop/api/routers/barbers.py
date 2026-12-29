@@ -1,18 +1,29 @@
 """Barber endpoints: /barbers
 
-Any logged-in user may see the barbers; only the owner may change them.
+Anyone may see the active barbers, without private details.
+Only the owner sees phone numbers and inactive barbers, and makes changes.
 """
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, HTTPException, status
 
-from barbershop.api.dependencies import CurrentUserDep, SessionDep
+from barbershop.api.dependencies import SessionDep
 from barbershop.api.lookups import get_or_404
 from barbershop.api.permissions import OwnerDep
-from barbershop.api.schemas import BarberCreate, BarberRead
+from barbershop.api.schemas import BarberCreate, BarberPublic, BarberRead, WorkingHoursItem
 from barbershop.barber import Barber
-from barbershop.repositories import BarberRepository
+from barbershop.repositories import BarberRepository, ScheduleRepository
 
 router = APIRouter(prefix="/barbers", tags=["barbers"])
+
+
+def _public_barber(barber: Barber, schedules: ScheduleRepository) -> BarberPublic:
+    """Pick out the fields that are safe to show to anyone."""
+    hours = schedules.get(barber.id).working_hours
+    return BarberPublic(
+        id=barber.id,
+        name=barber.name,
+        working_hours=[WorkingHoursItem.model_validate(h) for h in hours],
+    )
 
 
 @router.post("", response_model=BarberRead, status_code=status.HTTP_201_CREATED)
@@ -23,16 +34,31 @@ def create_barber(data: BarberCreate, session: SessionDep, owner: OwnerDep) -> B
     return barber
 
 
-@router.get("", response_model=list[BarberRead])
-def list_barbers(session: SessionDep, user: CurrentUserDep) -> list[Barber]:
-    """List all barbers, active and inactive."""
+@router.get("", response_model=list[BarberPublic])
+def list_barbers(session: SessionDep) -> list[BarberPublic]:
+    """Public: the active barbers and their weekly hours."""
+    schedules = ScheduleRepository(session)
+    return [
+        _public_barber(barber, schedules)
+        for barber in BarberRepository(session).list_all()
+        if barber.is_active
+    ]
+
+
+# Must stay above /{barber_id}, or "manage" would be read as a barber id.
+@router.get("/manage", response_model=list[BarberRead])
+def list_barbers_for_owner(session: SessionDep, owner: OwnerDep) -> list[Barber]:
+    """Owner only: every barber, active and inactive, with phone numbers."""
     return BarberRepository(session).list_all()
 
 
-@router.get("/{barber_id}", response_model=BarberRead)
-def get_barber(barber_id: int, session: SessionDep, user: CurrentUserDep) -> Barber:
-    """Get one barber by id."""
-    return get_or_404(BarberRepository(session), barber_id, "Barber")
+@router.get("/{barber_id}", response_model=BarberPublic)
+def get_barber(barber_id: int, session: SessionDep) -> BarberPublic:
+    """Public: one active barber. An inactive one gives 404, like a missing one."""
+    barber = get_or_404(BarberRepository(session), barber_id, "Barber")
+    if not barber.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Barber not found.")
+    return _public_barber(barber, ScheduleRepository(session))
 
 
 @router.post("/{barber_id}/deactivate", response_model=BarberRead)

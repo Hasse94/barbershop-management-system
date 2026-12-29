@@ -62,3 +62,33 @@ def test_deactivate_barber(client):
 
     assert response.status_code == 200
     assert response.json()["is_active"] is False
+
+
+def test_public_list_hides_phone_and_inactive_barbers(client):
+    ali = client.post("/barbers", json={"name": "Ali", "phone": "073 222 22 22"}).json()["id"]
+    omar = client.post("/barbers", json={"name": "Omar", "phone": "073 333 33 33"}).json()["id"]
+    monday = {"weekday": 0, "start_time": "09:00", "end_time": "18:00"}
+    client.put(f"/barbers/{ali}/working-hours", json=[monday])
+    client.post(f"/barbers/{omar}/deactivate")
+    client.headers.clear()  # A visitor who is not logged in
+
+    barbers = client.get("/barbers").json()
+
+    assert barbers == [
+        {
+            "id": ali,
+            "name": "Ali",
+            "working_hours": [{"weekday": 0, "start_time": "09:00:00", "end_time": "18:00:00"}],
+        }
+    ]
+    assert client.get(f"/barbers/{ali}").json() == barbers[0]
+    assert client.get(f"/barbers/{omar}").status_code == 404
+
+
+def test_owner_list_has_phones_and_inactive_barbers(client):
+    ali = client.post("/barbers", json={"name": "Ali", "phone": "073 222 22 22"}).json()["id"]
+    client.post(f"/barbers/{ali}/deactivate")
+
+    barbers = client.get("/barbers/manage").json()
+
+    assert barbers == [{"id": ali, "name": "Ali", "phone": "0732222222", "is_active": False}]
