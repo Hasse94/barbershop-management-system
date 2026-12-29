@@ -9,7 +9,7 @@ I'm building it step by step to strengthen my backend skills, starting with obje
 - Register customers
 - Create appointments with one or more services
 - Track appointment status: scheduled, completed, cancelled, no-show
-- Calculate each barber's earnings, including tips
+- Earnings reports per barber, with services and tips kept apart
 - Manage available services and prices
 - User accounts with login and role-based access
 - Weekly working hours and days off for each barber
@@ -94,6 +94,14 @@ A barber can't be booked until the owner sets their working hours with `PUT /bar
 GET /barbers/1/availability?date=2030-01-15&service_ids=1
 ```
 
+### Earnings report
+
+The owner sees every barber's earnings from completed appointments, and a barber sees only their own. Both dates are included, and a period can be at most 366 days:
+
+```
+GET /reports/earnings?from=2030-01-01&to=2030-01-31
+```
+
 ## Security
 
 - Passwords are stored only as Argon2 hashes, never as plain text.
@@ -103,8 +111,7 @@ GET /barbers/1/availability?date=2030-01-15&service_ids=1
   - **403:** logged in, but the role isn't allowed to do this
   - **404:** the item doesn't exist, or belongs to someone else
 - Customers can only see and change their own data, and always book for themselves.
-- Barbers can only see and handle their own appointments.
-
+- Barbers can only see and handle their own appointments, and see only their own earnings.
 - Services, free times, and barbers' names and weekly hours are public. Only the owner sees barbers' phone numbers, and days off are seen only by the owner and that barber.
 
 The full permission table is in [docs/security-design.md](docs/security-design.md).
@@ -142,7 +149,7 @@ The full permission table is in [docs/security-design.md](docs/security-design.m
   - [x] Scheduling and reports design
   - [x] Working hours and days off
   - [x] Availability search
-  - [ ] Earnings reports
+  - [x] Earnings reports
   - [ ] Pagination and filtering
   - [ ] Protection against double booking
 
@@ -151,6 +158,6 @@ The full permission table is in [docs/security-design.md](docs/security-design.m
 - [ ] Phase 7 – Docker, CI/CD and deployment
 
 ## Status
-🚧 Phase 5 in progress: working hours, days off, availability search and a public barber list are done, with 237 tests.
+🚧 Phase 5 in progress: working hours, days off, availability search, a public barber list and earnings reports are done, with 255 tests.
 
-Next: earnings reports.
+Next: pagination and filtering.
