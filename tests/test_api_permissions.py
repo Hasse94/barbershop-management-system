@@ -148,7 +148,8 @@ def test_who_can_see_an_appointment(client, shop, person, expected):
     assert response.status_code == expected
 
 
-def test_only_own_barber_can_complete(client, shop):
+def test_only_own_barber_can_complete(client, shop, move_to_past):
+    move_to_past(shop["booking"])
     url = f"/appointments/{shop['booking']}/complete"
 
     assert client.post(url, headers=shop["as_omar"]).status_code == 404
