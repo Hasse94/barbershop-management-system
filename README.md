@@ -14,6 +14,7 @@ I'm building it step by step to strengthen my backend skills, starting with obje
 - User accounts with login and role-based access
 - Weekly working hours and days off for each barber
 - Search free start times without logging in
+- Browse barbers and their weekly hours without logging in
 
 ### Roles
 - **Owner:** manages barbers, working hours, services, customers and reports
@@ -103,7 +104,8 @@ GET /barbers/1/availability?date=2030-01-15&service_ids=1
   - **404:** the item doesn't exist, or belongs to someone else
 - Customers can only see and change their own data, and always book for themselves.
 - Barbers can only see and handle their own appointments.
-- The list of services and the free-time search are public, and never show who has booked.
+
+- Services, free times, and barbers' names and weekly hours are public. Only the owner sees barbers' phone numbers, and days off are seen only by the owner and that barber.
 
 The full permission table is in [docs/security-design.md](docs/security-design.md).
 
@@ -149,6 +151,6 @@ The full permission table is in [docs/security-design.md](docs/security-design.m
 - [ ] Phase 7 – Docker, CI/CD and deployment
 
 ## Status
-🚧 Phase 5 in progress: working hours, days off and availability search are done, with 233 tests.
+🚧 Phase 5 in progress: working hours, days off, availability search and a public barber list are done, with 237 tests.
 
 Next: earnings reports.
