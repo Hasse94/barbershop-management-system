@@ -218,3 +218,11 @@ class AvailabilityRead(BaseModel):
     day: date = Field(serialization_alias="date")  # Sent as "date" in the JSON
     duration_minutes: int
     free_start_times: list[datetime]
+
+
+class BarberPublic(BaseModel):
+    """What anyone may see about a barber: no phone number and no days off."""
+
+    id: int
+    name: str
+    working_hours: list[WorkingHoursItem]

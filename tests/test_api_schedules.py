@@ -76,10 +76,21 @@ def test_customer_cannot_change_working_hours(client, setup):
     assert response.status_code == 403
 
 
-def test_customer_can_see_the_schedule(client, setup):
+def test_customer_cannot_see_the_schedule(client, setup):
     response = client.get(f"/barbers/{setup['barber']}/schedule", headers=setup["as_customer"])
 
-    assert response.status_code == 200
+    assert response.status_code == 403
+
+
+def test_barber_sees_only_their_own_schedule(client, setup, login_as):
+    omar = client.post("/barbers", json={"name": "Omar", "phone": "073 333 33 33"}).json()["id"]
+    as_ali = login_as("barber", barber_id=setup["barber"])
+
+    own = client.get(f"/barbers/{setup['barber']}/schedule", headers=as_ali)
+    other = client.get(f"/barbers/{omar}/schedule", headers=as_ali)
+
+    assert own.status_code == 200
+    assert other.status_code == 404
 
 
 def test_schedule_of_unknown_barber_is_404(client, setup):
