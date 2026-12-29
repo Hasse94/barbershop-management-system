@@ -9,7 +9,7 @@ inside the current transaction, and the caller decides when to commit.
 
 from datetime import date, datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from barbershop.appointment import Appointment, AppointmentItem, AppointmentStatus
@@ -66,6 +66,18 @@ class Repository:
         """Load every object, oldest first."""
         rows = self._session.scalars(select(self.row_class).order_by(self.row_class.id))
         return [self._to_domain(row) for row in rows]
+
+    def list_page(self, limit: int, offset: int) -> tuple[list, int]:
+        """Load one page, oldest first, and count everything.
+
+        Returns:
+            The objects on this page, and how many there are in total.
+        """
+        total = self._session.scalar(select(func.count()).select_from(self.row_class))
+        rows = self._session.scalars(
+            select(self.row_class).order_by(self.row_class.id).limit(limit).offset(offset)
+        )
+        return [self._to_domain(row) for row in rows], total
 
     def update(self, obj) -> None:
         """Save changes made to an object that was loaded or added earlier.
@@ -199,6 +211,39 @@ class AppointmentRepository:
             .order_by(AppointmentRow.start_time)
         )
         return [self._to_domain(row) for row in rows]
+
+    def list_page_for_barber(
+        self,
+        barber_id: int,
+        limit: int,
+        offset: int,
+        status: AppointmentStatus | None = None,
+        start: datetime | None = None,
+        end: datetime | None = None,
+    ) -> tuple[list[Appointment], int]:
+        """One page of a barber's appointments, earliest first, and how many match.
+
+        The database filters before it cuts the page. start is included, end is not.
+        """
+        conditions = [AppointmentRow.barber_id == barber_id]
+        if status is not None:
+            conditions.append(AppointmentRow.status == status.value)
+        if start is not None:
+            conditions.append(AppointmentRow.start_time >= start)
+        if end is not None:
+            conditions.append(AppointmentRow.start_time < end)
+
+        total = self._session.scalar(
+            select(func.count()).select_from(AppointmentRow).where(*conditions)
+        )
+        rows = self._session.scalars(
+            select(AppointmentRow)
+            .where(*conditions)
+            .order_by(AppointmentRow.start_time, AppointmentRow.id)  # id settles ties
+            .limit(limit)
+            .offset(offset)
+        )
+        return [self._to_domain(row) for row in rows], total
 
     def list_scheduled_between(
         self, barber_id: int, start: datetime, end: datetime

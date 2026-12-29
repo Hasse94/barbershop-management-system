@@ -5,7 +5,7 @@ using the repositories to load and save, and the domain classes for the rules.
 It doesn't know about HTTP, so any caller (the API, a script, a test) can use it.
 """
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
@@ -19,6 +19,7 @@ from barbershop.repositories import (
     ScheduleRepository,
     ServiceRepository,
 )
+from barbershop.schedule import SHOP_TIMEZONE
 
 
 class BookingService:
@@ -123,6 +124,36 @@ class BookingService:
         if status is not None:
             appointments = [a for a in appointments if a.status is status]
         return appointments
+
+    def page_for_barber(
+        self,
+        barber_id: int,
+        limit: int,
+        offset: int,
+        status: AppointmentStatus | None = None,
+        first_day: date | None = None,
+        last_day: date | None = None,
+    ) -> tuple[list[Appointment], int]:
+        """One page of a barber's appointments, and how many match in total.
+
+        first_day and last_day are Stockholm dates, both included. Either may be left out.
+
+        Raises:
+            ValueError: If last_day is before first_day, or too far in the future.
+        """
+        if first_day is not None and last_day is not None and last_day < first_day:
+            raise ValueError("The period must end on or after the day it starts.")
+        if last_day == date.max:
+            raise ValueError("The end date is too far in the future.")
+
+        start = end = None
+        if first_day is not None:
+            start = datetime.combine(first_day, time.min, SHOP_TIMEZONE)
+        if last_day is not None:
+            end = datetime.combine(last_day + timedelta(days=1), time.min, SHOP_TIMEZONE)
+        return self._appointments.list_page_for_barber(
+            barber_id, limit, offset, status, start, end
+        )
 
     def complete(
         self, appointment_id: int, tip: Decimal = Decimal("0"), now: datetime | None = None
