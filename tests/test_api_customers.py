@@ -54,3 +54,29 @@ def test_invalid_update_changes_nothing(client):
 
     assert response.status_code == 422
     assert client.get(f"/customers/{customer_id}").json()["phone"] == "0731111111"
+
+
+# ---------- Pages ----------
+
+
+def test_customers_come_in_pages(client):
+    for number in (1, 2, 3):
+        client.post("/customers", json={**SARA, "email": f"c{number}@example.com"})
+
+    first = client.get("/customers?limit=2").json()
+    second = client.get("/customers?limit=2&offset=2").json()
+
+    assert [c["email"] for c in first["items"]] == ["c1@example.com", "c2@example.com"]
+    assert [c["email"] for c in second["items"]] == ["c3@example.com"]
+    assert (first["total"], second["total"]) == (3, 3)
+
+
+def test_a_page_has_50_by_default(client):
+    body = client.get("/customers").json()
+
+    assert body == {"items": [], "total": 0, "limit": 50, "offset": 0}
+
+
+@pytest.mark.parametrize("query", ["limit=0", "limit=101", "offset=-1", "offset=1000001"])
+def test_bad_page_is_422(client, query):
+    assert client.get(f"/customers?{query}").status_code == 422

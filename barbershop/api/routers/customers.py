@@ -10,6 +10,7 @@ from fastapi import APIRouter, status
 
 from barbershop.api.dependencies import SessionDep
 from barbershop.api.lookups import get_or_404
+from barbershop.api.pagination import DEFAULT_LIMIT, LimitParam, OffsetParam, Page
 from barbershop.api.permissions import OwnerDep, OwnerOrCustomerDep, ensure_own_customer
 from barbershop.api.schemas import CustomerContactUpdate, CustomerCreate, CustomerRead
 from barbershop.customer import Customer
@@ -26,10 +27,14 @@ def register_customer(data: CustomerCreate, session: SessionDep, owner: OwnerDep
     return customer
 
 
-@router.get("", response_model=list[CustomerRead])
-def list_customers(session: SessionDep, owner: OwnerDep) -> list[Customer]:
-    """Owner only: list all customers."""
-    return CustomerRepository(session).list_all()
+@router.get("", response_model=Page[CustomerRead])
+def list_customers(
+    session: SessionDep, owner: OwnerDep, limit: LimitParam = DEFAULT_LIMIT, offset: OffsetParam = 0
+) -> Page[CustomerRead]:
+    """Owner only: one page of customers, oldest first. Example: ?limit=20&offset=40"""
+    customers, total = CustomerRepository(session).list_page(limit, offset)
+    items = [CustomerRead.model_validate(customer) for customer in customers]
+    return Page[CustomerRead](items=items, total=total, limit=limit, offset=offset)
 
 
 @router.get("/{customer_id}", response_model=CustomerRead)

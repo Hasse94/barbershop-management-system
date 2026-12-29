@@ -9,7 +9,7 @@ inside the current transaction, and the caller decides when to commit.
 
 from datetime import date, datetime
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from barbershop.appointment import Appointment, AppointmentItem, AppointmentStatus
@@ -66,6 +66,18 @@ class Repository:
         """Load every object, oldest first."""
         rows = self._session.scalars(select(self.row_class).order_by(self.row_class.id))
         return [self._to_domain(row) for row in rows]
+
+    def list_page(self, limit: int, offset: int) -> tuple[list, int]:
+        """Load one page, oldest first, and count everything.
+
+        Returns:
+            The objects on this page, and how many there are in total.
+        """
+        total = self._session.scalar(select(func.count()).select_from(self.row_class))
+        rows = self._session.scalars(
+            select(self.row_class).order_by(self.row_class.id).limit(limit).offset(offset)
+        )
+        return [self._to_domain(row) for row in rows], total
 
     def update(self, obj) -> None:
         """Save changes made to an object that was loaded or added earlier.
