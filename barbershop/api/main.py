@@ -17,6 +17,7 @@ from barbershop.api.routers import (
     schedules,
     services,
 )
+from barbershop.db_models import NO_OVERLAP
 
 app = FastAPI(title="Barbershop Management System", version="0.1.0")
 app.include_router(auth.router)
@@ -57,7 +58,7 @@ def handle_conflict(request: Request, exc: IntegrityError) -> JSONResponse:
     The real database error is NOT sent to the client: it can reveal
     table names and data. The client gets a short, safe message instead.
     """
-    return JSONResponse(
-        status_code=status.HTTP_409_CONFLICT,
-        content={"detail": "This conflicts with existing data."},
-    )
+    detail = "This conflicts with existing data."
+    if NO_OVERLAP in str(exc.orig):  # Someone else booked this time a moment earlier
+        detail = "The barber is already booked at that time."
+    return JSONResponse(status_code=status.HTTP_409_CONFLICT, content={"detail": detail})
