@@ -8,6 +8,7 @@ import pytest
 from barbershop.appointment import Appointment, AppointmentStatus
 from barbershop.barber import Barber
 from barbershop.customer import Customer
+from barbershop.db_models import AppointmentRow
 from barbershop.repositories import (
     AppointmentRepository,
     BarberRepository,
@@ -49,6 +50,16 @@ def test_add_appointment_gives_it_an_id(session, customer, barber, haircut):
     )
 
     assert appointment.id is not None
+
+
+def test_end_time_is_stored(session, customer, barber, haircut, beard_trim):
+    """The database needs it to refuse overlapping bookings."""
+    saved = AppointmentRepository(session).add(
+        Appointment(customer, barber, [haircut, beard_trim], START)
+    )
+
+    row = session.get(AppointmentRow, saved.id)
+    assert row.end_time == START + timedelta(minutes=45)
 
 
 def test_get_appointment_loads_everything(session, customer, barber, haircut, beard_trim):

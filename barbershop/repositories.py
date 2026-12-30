@@ -179,6 +179,7 @@ class AppointmentRepository:
             customer_id=appointment.customer.id,
             barber_id=appointment.barber.id,
             start_time=appointment.start_time,
+            end_time=appointment.end_time,
             status=appointment.status.value,
             tip=appointment.tip,
             items=[

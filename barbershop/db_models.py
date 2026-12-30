@@ -98,6 +98,8 @@ class AppointmentRow(Base):
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"))
     barber_id: Mapped[int] = mapped_column(ForeignKey("barbers.id"))
     start_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Stored (not only calculated), so the database can compare appointment times.
+    end_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(20))
     tip: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"), server_default=text("0"))
 

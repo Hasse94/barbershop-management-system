@@ -132,7 +132,9 @@ def move_to_past(session: Session):
 
     def _move_to_past(appointment_id: int) -> None:
         row = session.get(AppointmentRow, appointment_id)
+        length = row.end_time - row.start_time
         row.start_time = datetime(2020, 1, 15, 10, tzinfo=timezone.utc)
+        row.end_time = row.start_time + length  # Keep the same length
         session.flush()
 
     return _move_to_past
