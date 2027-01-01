@@ -139,6 +139,7 @@ The full permission table is in [docs/security-design.md](docs/security-design.m
 - [Database design](docs/database-design.md)
 - [Security design](docs/security-design.md)
 - [Scheduling and reports design](docs/scheduling-and-reports-design.md)
+- [Frontend design](docs/frontend-design.md)
 
 ## Roadmap
 - [x] Phase 0 – Project setup and Git workflow
@@ -172,10 +173,15 @@ The full permission table is in [docs/security-design.md](docs/security-design.m
   - [x] Protection against double booking
 
 - [ ] Phase 6 – Frontend
+  - [x] Frontend design
+  - [ ] Project setup, languages and themes
+  - [ ] Booking page
+  - [ ] Login and confirming a booking
+  - [ ] Pages for customers, barbers and the owner
 
 - [ ] Phase 7 – Docker, CI/CD and deployment
 
 ## Status
-🚧 Phases 0–5 are done: the backend is complete, with 255 tests.
+🚧 Phases 0–5 are done, with 255 tests. Phase 6 has started: the frontend is designed.
 
-Next: the frontend.
+Next: frontend setup, languages and themes.
