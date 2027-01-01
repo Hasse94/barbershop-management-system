@@ -16,6 +16,7 @@ I'm building it step by step to strengthen my backend skills, starting with obje
 - Search free start times without logging in
 - Browse barbers and their weekly hours without logging in
 - Paged customer and appointment lists, with appointments filtered by status and date
+- No double bookings, even when two customers book at the same moment
 
 ### Roles
 - **Owner:** manages barbers, working hours, services, customers and reports
@@ -95,6 +96,10 @@ A barber can't be booked until the owner sets their working hours with `PUT /bar
 GET /barbers/1/availability?date=2030-01-15&service_ids=1
 ```
 
+### Double booking
+
+A booking is checked twice. Python checks first and answers 422 if the barber is busy. If two requests arrive at the same moment and both pass that check, a PostgreSQL exclusion constraint lets only one through, and the other gets 409.
+
 ### Earnings report
 
 The owner sees every barber's earnings from completed appointments, and a barber sees only their own. Both dates are included, and a period can be at most 366 days:
@@ -158,19 +163,6 @@ The full permission table is in [docs/security-design.md](docs/security-design.m
   - [x] Accounts, password hashing and login
   - [x] Role and ownership checks on every endpoint
 
-- [ ] Phase 5 – Scheduling, availability and earnings reports
+- [x] Phase 5 – Scheduling, availability and earnings reports
   - [x] Scheduling and reports design
-  - [x] Working hours and days off
-  - [x] Availability search
-  - [x] Earnings reports
-  - [x] Pagination and filtering
-  - [ ] Protection against double booking
-
-- [ ] Phase 6 – Frontend
-
-- [ ] Phase 7 – Docker, CI/CD and deployment
-
-## Status
-🚧 Phase 5 in progress: working hours, days off, availability search, a public barber list, earnings reports and paged lists are done, with 266 tests.
-
-Next: protection against double booking.
+  - [x] Working hours and days

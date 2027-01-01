@@ -4,10 +4,12 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from barbershop.appointment import Appointment, AppointmentStatus
 from barbershop.barber import Barber
 from barbershop.customer import Customer
+from barbershop.db_models import AppointmentRow
 from barbershop.repositories import (
     AppointmentRepository,
     BarberRepository,
@@ -49,6 +51,16 @@ def test_add_appointment_gives_it_an_id(session, customer, barber, haircut):
     )
 
     assert appointment.id is not None
+
+
+def test_end_time_is_stored(session, customer, barber, haircut, beard_trim):
+    """The database needs it to refuse overlapping bookings."""
+    saved = AppointmentRepository(session).add(
+        Appointment(customer, barber, [haircut, beard_trim], START)
+    )
+
+    row = session.get(AppointmentRow, saved.id)
+    assert row.end_time == START + timedelta(minutes=45)
 
 
 def test_get_appointment_loads_everything(session, customer, barber, haircut, beard_trim):
@@ -128,3 +140,28 @@ def test_unsaved_barber_cannot_be_booked(session, customer, haircut):
 
     with pytest.raises(ValueError):
         AppointmentRepository(session).add(Appointment(customer, unsaved, [haircut], START))
+
+
+# ---------- The database rule against double booking ----------
+
+def test_database_refuses_overlapping_appointments(session, customer, barber, haircut):
+    """The repository doesn't check for overlaps itself: PostgreSQL does."""
+    repo = AppointmentRepository(session)
+    repo.add(Appointment(customer, barber, [haircut], START))  # 10:00–10:30
+
+    with pytest.raises(IntegrityError):
+        repo.add(Appointment(customer, barber, [haircut], START + timedelta(minutes=15)))
+
+
+def test_database_allows_bookings_that_do_not_clash(session, customer, barber, haircut):
+    omar = BarberRepository(session).add(Barber("Omar", "073 333 33 33"))
+    repo = AppointmentRepository(session)
+    first = repo.add(Appointment(customer, barber, [haircut], START))
+    repo.add(Appointment(customer, omar, [haircut], START))  # Another barber
+    repo.add(Appointment(customer, barber, [haircut], START + timedelta(minutes=30)))  # Right after
+
+    first.cancel()
+    repo.update(first)
+    again = repo.add(Appointment(customer, barber, [haircut], START))  # The cancelled time
+
+    assert again.id is not None

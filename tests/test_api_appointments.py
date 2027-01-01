@@ -5,6 +5,8 @@ from decimal import Decimal
 
 import pytest
 
+from barbershop.booking import BookingService
+
 START = "2030-01-15T10:00:00+00:00"
 
 
@@ -74,6 +76,17 @@ def test_double_booking_is_refused(client, ids):
     response = book(client, ids, start=at(15))
 
     assert response.status_code == 422
+    assert response.json()["detail"] == "The barber is already booked at that time."
+
+
+def test_booking_at_the_same_moment_is_409(client, ids, monkeypatch):
+    """Two requests at once: the Python check misses the other booking, the database doesn't."""
+    book(client, ids)
+    monkeypatch.setattr(BookingService, "_is_barber_busy", lambda self, new: False)
+
+    response = book(client, ids)
+
+    assert response.status_code == 409
     assert response.json()["detail"] == "The barber is already booked at that time."
 
 

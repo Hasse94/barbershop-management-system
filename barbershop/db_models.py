@@ -17,8 +17,10 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    func,
     text,
 )
+from sqlalchemy.dialects.postgresql import ExcludeConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from barbershop.appointment import AppointmentStatus
@@ -37,6 +39,8 @@ NAMING_CONVENTION = {
 # The allowed status values, taken from the domain Enum so the two can never disagree.
 STATUS_VALUES = ", ".join(f"'{status.value}'" for status in AppointmentStatus)
 ROLE_VALUES = ", ".join(f"'{role.value}'" for role in Role)
+# The rule against double booking. The API looks for this name to give a clear message.
+NO_OVERLAP = "ex_appointments_no_overlap"
 
 
 class Base(DeclarativeBase):
@@ -92,12 +96,22 @@ class AppointmentRow(Base):
         CheckConstraint("tip >= 0", name="tip_not_negative"),
         # Makes "this barber's appointments" fast, e.g. for the double-booking check.
         Index("ix_appointments_barber_id_start_time", "barber_id", "start_time"),
+        # Refuses two scheduled appointments for the same barber (=) whose times overlap (&&).
+        ExcludeConstraint(
+            ("barber_id", "="),
+            (func.tstzrange(text("start_time"), text("end_time")), "&&"),
+            where=text("status = 'scheduled'"),
+            using="gist",
+            name=NO_OVERLAP,
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     customer_id: Mapped[int] = mapped_column(ForeignKey("customers.id"))
     barber_id: Mapped[int] = mapped_column(ForeignKey("barbers.id"))
     start_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Stored (not only calculated), so the database can compare appointment times.
+    end_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(20))
     tip: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0"), server_default=text("0"))
 

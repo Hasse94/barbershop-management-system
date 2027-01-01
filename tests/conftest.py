@@ -9,7 +9,7 @@ from datetime import datetime, time, timezone
 
 import pytest
 from dotenv import load_dotenv
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
 
 from barbershop.db_models import AppointmentRow, Base
@@ -36,6 +36,8 @@ def engine() -> Engine:
         pytest.skip("TEST_DATABASE_URL is not set, skipping database tests.")
 
     engine = create_engine(url)
+    with engine.begin() as connection:  # Needed by the rule against double booking
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS btree_gist"))
     Base.metadata.drop_all(engine)    # Start from a clean slate
     Base.metadata.create_all(engine)  # Build all tables from the models
     yield engine
@@ -132,7 +134,9 @@ def move_to_past(session: Session):
 
     def _move_to_past(appointment_id: int) -> None:
         row = session.get(AppointmentRow, appointment_id)
+        length = row.end_time - row.start_time
         row.start_time = datetime(2020, 1, 15, 10, tzinfo=timezone.utc)
+        row.end_time = row.start_time + length  # Keep the same length
         session.flush()
 
     return _move_to_past
