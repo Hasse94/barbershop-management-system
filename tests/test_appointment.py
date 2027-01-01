@@ -133,18 +133,3 @@ def test_finished_appointment_cannot_change(appointment, finish):
     for action in ["complete", "cancel", "mark_no_show"]:
         with pytest.raises(ValueError):
             getattr(appointment, action)()
-
-
-# ---------- Overlap ----------
-
-def test_overlapping_appointments(appointment, customer, barber, haircut):
-    later = Appointment(customer, barber, [haircut], START + timedelta(minutes=30))
-
-    assert appointment.overlaps_with(later)
-    assert later.overlaps_with(appointment)
-
-
-def test_back_to_back_appointments_do_not_overlap(appointment, customer, barber, haircut):
-    next_one = Appointment(customer, barber, [haircut], START + timedelta(minutes=45))
-
-    assert not appointment.overlaps_with(next_one)

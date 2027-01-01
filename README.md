@@ -146,7 +146,7 @@ The full permission table is in [docs/security-design.md](docs/security-design.m
   - [x] Service
   - [x] Barber and Customer
   - [x] Appointment
-  - [x] BarberShop
+  - [x] BarberShop (later replaced by BookingService)
 
 - [x] Phase 2 – Database with PostgreSQL and SQLAlchemy
   - [x] Database connection
@@ -176,6 +176,6 @@ The full permission table is in [docs/security-design.md](docs/security-design.m
 - [ ] Phase 7 – Docker, CI/CD and deployment
 
 ## Status
-🚧 Phases 0–5 are done: the backend is complete, with 270 tests.
+🚧 Phases 0–5 are done: the backend is complete, with 255 tests.
 
 Next: the frontend.
