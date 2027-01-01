@@ -30,7 +30,7 @@ def free_start_times(
     start = shift_start
     while start + duration <= shift_end:
         end = start + duration
-        # Same rule as Appointment.overlaps_with: back-to-back is allowed.
+        # Same rule as AppointmentRepository.has_overlap: back-to-back is allowed.
         overlaps = any(start < busy_end and busy_start < end for busy_start, busy_end in busy)
         if start > now and not overlaps:
             free.append(start)

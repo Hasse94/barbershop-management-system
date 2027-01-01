@@ -208,14 +208,3 @@ class Appointment:
             raise ValueError(
                 f"Cannot change an appointment that is {self._status.value}."
             )
-
-    # ---------- Time logic ----------
-
-    def overlaps_with(self, other: "Appointment") -> bool:
-        """Return True if the two appointments share any time.
-
-        Two time ranges overlap when each one starts before the other ends.
-        Back-to-back appointments (one ends at 10:30, the next starts at
-        10:30) do not overlap.
-        """
-        return self.start_time < other.end_time and other.start_time < self.end_time
