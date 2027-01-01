@@ -201,18 +201,6 @@ class AppointmentRepository:
         row = self._session.get(AppointmentRow, appointment_id)
         return None if row is None else self._to_domain(row)
 
-    def list_for_barber(self, barber_id: int) -> list[Appointment]:
-        """Load one barber's appointments, earliest first.
-
-        Uses the (barber_id, start_time) index, so it stays fast as data grows.
-        """
-        rows = self._session.scalars(
-            select(AppointmentRow)
-            .where(AppointmentRow.barber_id == barber_id)
-            .order_by(AppointmentRow.start_time)
-        )
-        return [self._to_domain(row) for row in rows]
-
     def list_page_for_barber(
         self,
         barber_id: int,
@@ -245,6 +233,24 @@ class AppointmentRepository:
             .offset(offset)
         )
         return [self._to_domain(row) for row in rows], total
+
+    def has_overlap(self, barber_id: int, start: datetime, end: datetime) -> bool:
+        """True if the barber has a scheduled appointment that overlaps this time.
+
+        The database answers yes or no, so no appointments are loaded.
+        Back-to-back is fine: one may start exactly when another ends.
+        """
+        overlapping = (
+            select(AppointmentRow.id)
+            .where(
+                AppointmentRow.barber_id == barber_id,
+                AppointmentRow.status == AppointmentStatus.SCHEDULED.value,
+                AppointmentRow.start_time < end,
+                AppointmentRow.end_time > start,
+            )
+            .exists()
+        )
+        return self._session.scalar(select(overlapping))
 
     def list_scheduled_between(
         self, barber_id: int, start: datetime, end: datetime

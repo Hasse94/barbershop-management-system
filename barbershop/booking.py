@@ -116,15 +116,6 @@ class BookingService:
         """
         return self._require(self._appointments, appointment_id, "Appointment")
 
-    def list_for_barber(
-        self, barber_id: int, status: AppointmentStatus | None = None
-    ) -> list[Appointment]:
-        """One barber's appointments, earliest first, optionally filtered by status."""
-        appointments = self._appointments.list_for_barber(barber_id)
-        if status is not None:
-            appointments = [a for a in appointments if a.status is status]
-        return appointments
-
     def page_for_barber(
         self,
         barber_id: int,
@@ -192,8 +183,7 @@ class BookingService:
 
     def _is_barber_busy(self, new: Appointment) -> bool:
         """True if the new appointment overlaps one of the barber's scheduled appointments."""
-        scheduled = self.list_for_barber(new.barber.id, AppointmentStatus.SCHEDULED)
-        return any(new.overlaps_with(existing) for existing in scheduled)
+        return self._appointments.has_overlap(new.barber.id, new.start_time, new.end_time)
 
     @staticmethod
     def _ensure_started(appointment: Appointment, now: datetime | None) -> None:

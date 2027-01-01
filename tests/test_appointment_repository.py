@@ -112,14 +112,39 @@ def test_old_appointment_loads_after_barber_leaves(session, customer, barber, ha
     assert loaded.barber.is_active is False
 
 
-def test_list_for_barber_is_ordered_by_time(session, customer, barber, haircut):
+def test_page_for_barber_is_ordered_by_time(session, customer, barber, haircut):
     omar = BarberRepository(session).add(Barber("Omar", "073 333 33 33"))
     repo = AppointmentRepository(session)
     later = repo.add(Appointment(customer, barber, [haircut], START + timedelta(hours=2)))
     earlier = repo.add(Appointment(customer, barber, [haircut], START))
     repo.add(Appointment(customer, omar, [haircut], START))  # Other barber: not included
 
-    assert [a.id for a in repo.list_for_barber(barber.id)] == [earlier.id, later.id]
+    page, total = repo.list_page_for_barber(barber.id, limit=50, offset=0)
+
+    assert [a.id for a in page] == [earlier.id, later.id]
+    assert total == 2
+
+
+@pytest.mark.parametrize(
+    ("minutes", "overlaps"),
+    [(-30, False), (-15, True), (0, True), (15, True), (30, False)],
+)
+def test_has_overlap(session, customer, barber, haircut, minutes, overlaps):
+    """One booking 10:00–10:30, compared with another half hour around it."""
+    repo = AppointmentRepository(session)
+    repo.add(Appointment(customer, barber, [haircut], START))
+    start = START + timedelta(minutes=minutes)
+
+    assert repo.has_overlap(barber.id, start, start + timedelta(minutes=30)) is overlaps
+
+
+def test_cancelled_appointment_does_not_overlap(session, customer, barber, haircut):
+    repo = AppointmentRepository(session)
+    appointment = repo.add(Appointment(customer, barber, [haircut], START))
+    appointment.cancel()
+    repo.update(appointment)
+
+    assert not repo.has_overlap(barber.id, START, START + timedelta(minutes=30))
 
 
 def test_list_scheduled_between_returns_only_that_period(session, customer, barber, haircut):
