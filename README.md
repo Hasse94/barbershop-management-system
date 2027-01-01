@@ -165,4 +165,17 @@ The full permission table is in [docs/security-design.md](docs/security-design.m
 
 - [x] Phase 5 – Scheduling, availability and earnings reports
   - [x] Scheduling and reports design
-  - [x] Working hours and days
+  - [x] Working hours and days off
+  - [x] Availability search
+  - [x] Earnings reports
+  - [x] Pagination and filtering
+  - [x] Protection against double booking
+
+- [ ] Phase 6 – Frontend
+
+- [ ] Phase 7 – Docker, CI/CD and deployment
+
+## Status
+🚧 Phases 0–5 are done: the backend is complete, with 270 tests.
+
+Next: the frontend.
