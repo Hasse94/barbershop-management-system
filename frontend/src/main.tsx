@@ -4,9 +4,12 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/familjen-grotesk'
 import './index.css'
 import App from './App.tsx'
+import LanguageProvider from './language/LanguageProvider.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <LanguageProvider>
+      <App />
+    </LanguageProvider>
   </StrictMode>,
 )
