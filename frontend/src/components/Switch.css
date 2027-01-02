@@ -1,0 +1,66 @@
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border-radius: 6px;
+}
+
+.switch-side {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  color: var(--muted);
+}
+
+/* The chosen side: left when the switch is off, right when it is on */
+.switch[aria-checked='false'] .switch-side:first-child,
+.switch[aria-checked='true'] .switch-side:last-child {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.switch-track {
+  position: relative;
+  width: 60px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--switch);
+}
+
+/* The white part that slides */
+.switch-track::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: 56%;
+  border-radius: 13px;
+  background: white;
+  transition: left 0.15s;
+}
+
+.switch[aria-checked='true'] .switch-track::before {
+  left: calc(44% - 3px);
+}
+
+/* Some people turn off animations on their device */
+@media (prefers-reduced-motion: reduce) {
+  .switch-track::before {
+    transition: none;
+  }
+}
+
+/* Wide screens */
+@media (min-width: 900px) {
+  .switch {
+    gap: 8px;
+    font-size: 15px;
+  }
+
+  .switch-track {
+    width: 50px;
+    height: 26px;
+  }
+}

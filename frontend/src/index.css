@@ -11,6 +11,11 @@
   --switch: light-dark(#14231e, #658a7b);
 }
 
+/* The switch in the header sets data-theme on the html element */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -20,6 +25,21 @@ body {
   background: var(--page);
   color: var(--text);
   font: 17px/1.35 'Familjen Grotesk Variable', sans-serif;
+}
+
+/* Remove the browser's own button look */
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* A clear ring for people who use the keyboard */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 main {
