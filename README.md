@@ -17,6 +17,7 @@ I'm building it step by step to strengthen my backend skills, starting with obje
 - Browse barbers and their weekly hours without logging in
 - Paged customer and appointment lists, with appointments filtered by status and date
 - No double bookings, even when two customers book at the same moment
+- Website in Swedish and English, with light and dark mode
 
 ### Roles
 - **Owner:** manages barbers, working hours, services, customers and reports
@@ -28,7 +29,7 @@ I'm building it step by step to strengthen my backend skills, starting with obje
 - **Database:** PostgreSQL
 - **Security:** Argon2 password hashing (pwdlib), JWT access tokens (PyJWT)
 - **Frontend:** React, TypeScript, Vite
-- **Testing:** pytest, ruff
+- **Testing:** pytest and ruff for the backend, Vitest and oxlint for the frontend
 - **DevOps:** Docker, GitHub Actions, Render, Vercel
 
 ## Running it locally
@@ -120,6 +121,20 @@ GET /appointments?barber_id=1&status=scheduled&from=2030-01-01&to=2030-01-31&lim
 {"items": [], "total": 312, "limit": 20, "offset": 40}
 ```
 
+## Running the frontend
+
+You need Node 24.15+. In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173. The site starts in Swedish, and the switches in the corner change the language and the colours.
+
+`npm test` runs the tests, `npm run lint` checks the code style, and `npm run build` builds the finished site.
+
 ## Security
 
 - Passwords are stored only as Argon2 hashes, never as plain text.
@@ -174,7 +189,7 @@ The full permission table is in [docs/security-design.md](docs/security-design.m
 
 - [ ] Phase 6 – Frontend
   - [x] Frontend design
-  - [ ] Project setup, languages and themes
+  - [x] Project setup, languages and themes
   - [ ] Booking page
   - [ ] Login and confirming a booking
   - [ ] Pages for customers, barbers and the owner
@@ -182,6 +197,6 @@ The full permission table is in [docs/security-design.md](docs/security-design.m
 - [ ] Phase 7 – Docker, CI/CD and deployment
 
 ## Status
-🚧 Phases 0–5 are done, with 255 tests. Phase 6 has started: the frontend is designed.
+🚧 Phases 0–5 are done. Phase 6 has started: the website has its foundation, with two languages and dark mode. The backend has 255 tests and the frontend 5.
 
-Next: frontend setup, languages and themes.
+Next: the booking page.
