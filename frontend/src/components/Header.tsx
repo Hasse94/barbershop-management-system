@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useTheme } from '../useTheme.ts'
 import { MoonIcon, SunIcon } from './icons.tsx'
 import Switch from './Switch.tsx'
 import './Header.css'
 
 /** The top of every page. */
 export default function Header() {
-  const [dark, setDark] = useState(false)
+  const { dark, changeTheme } = useTheme()
 
   return (
     <header className="header">
@@ -15,7 +15,7 @@ export default function Header() {
         left={<SunIcon />}
         right={<MoonIcon />}
         on={dark}
-        onChange={setDark}
+        onChange={changeTheme}
       />
     </header>
   )
