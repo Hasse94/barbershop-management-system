@@ -1,8 +1,6 @@
 const sv = {
   bookTime: 'Boka tid',
-  menu: 'Meny',
-  close: 'Stäng',
-  language: 'Språk',
+  settings: 'Språk och färger',
   darkMode: 'Mörkt läge',
 }
 

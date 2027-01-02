@@ -1,0 +1,42 @@
+/* A small pane of glass: the page shines through, blurred */
+.corner {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  backdrop-filter: blur(8px);
+  transform-origin: bottom right;
+  transition:
+    scale 0.2s,
+    background-color 0.2s;
+}
+
+.corner .switch {
+  transition: opacity 0.2s;
+}
+
+/* Steps back when someone scrolls, until they point at it or reach it with the keyboard */
+.corner-faded:not(:hover, :has(:focus-visible)) {
+  scale: 0.85;
+  background-color: color-mix(in srgb, var(--panel) 30%, transparent);
+}
+
+.corner-faded:not(:hover, :has(:focus-visible)) .switch {
+  opacity: 0.55;
+}
+
+/* Wide screens */
+@media (min-width: 900px) {
+  .corner {
+    right: 28px;
+    bottom: 28px;
+    flex-direction: row;
+    gap: 20px;
+  }
+}

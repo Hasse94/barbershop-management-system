@@ -53,6 +53,14 @@ h1 {
   letter-spacing: -0.02em;
 }
 
+/* Some people turn off animations on their device */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    transition: none !important;
+  }
+}
+
 /* Wide screens */
 @media (min-width: 900px) {
   main {

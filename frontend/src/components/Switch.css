@@ -1,9 +1,11 @@
 .switch {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  height: 40px; /* Easy to hit with a thumb */
   padding: 0;
   border-radius: 6px;
+  font-size: 15px;
 }
 
 .switch-side {
@@ -22,9 +24,9 @@
 
 .switch-track {
   position: relative;
-  width: 60px;
-  height: 32px;
-  border-radius: 16px;
+  width: 50px;
+  height: 26px;
+  border-radius: 13px;
   background: var(--switch);
 }
 
@@ -33,34 +35,14 @@
   content: '';
   position: absolute;
   top: 3px;
-  bottom: 3px;
   left: 3px;
-  width: 56%;
-  border-radius: 13px;
+  width: 28px;
+  height: 20px;
+  border-radius: 10px;
   background: white;
   transition: left 0.15s;
 }
 
 .switch[aria-checked='true'] .switch-track::before {
-  left: calc(44% - 3px);
-}
-
-/* Some people turn off animations on their device */
-@media (prefers-reduced-motion: reduce) {
-  .switch-track::before {
-    transition: none;
-  }
-}
-
-/* Wide screens */
-@media (min-width: 900px) {
-  .switch {
-    gap: 8px;
-    font-size: 15px;
-  }
-
-  .switch-track {
-    width: 50px;
-    height: 26px;
-  }
+  left: 19px;
 }

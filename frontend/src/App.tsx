@@ -1,3 +1,4 @@
+import CornerSwitches from './components/CornerSwitches.tsx'
 import Header from './components/Header.tsx'
 import { useLanguage } from './language/useLanguage.ts'
 
@@ -11,6 +12,7 @@ export default function App() {
       <main>
         <h1>{t.bookTime}</h1>
       </main>
+      <CornerSwitches />
     </>
   )
 }
